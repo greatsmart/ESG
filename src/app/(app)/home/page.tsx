@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { startDaily, startMistakes } from "@/app/actions/study";
 import { Laurel } from "@/components/laurel";
+import { SolvauraCard } from "@/components/solvaura-ad";
 import { getDb } from "@/db";
 import { attempts, cardReviews, cards, decks, plans, posts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -72,6 +73,8 @@ export default async function Page() {
           </p>
         </div>
       </section>
+
+      <SolvauraCard />
 
       <section className="grid gap-10 md:grid-cols-2">
         <div>

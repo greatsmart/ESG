@@ -1,4 +1,5 @@
 const SITE = "https://solvaura-showcase.vercel.app";
+const ORDER = "https://wa.me/2348155616492?text=hi";
 
 /** An advert. The tape, the badge and Solvaura's own colours keep it apart from the study group. */
 export function SolvauraAd() {
@@ -16,7 +17,7 @@ export function SolvauraAd() {
             Solvaura is food delivery inside WhatsApp. Say what you want the way you’d text a friend. It sends the price, takes the payment and a rider brings it to you on campus.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <a className="btn bg-[#ff6a2b] text-[#1c1209] [--edge:#a63c0c] hover:bg-[#ff8148]" href="https://wa.me/2348155616492?text=hi" target="_blank" rel="noopener sponsored">Order on WhatsApp</a>
+            <a className="btn bg-[#ff6a2b] text-[#1c1209] [--edge:#a63c0c] hover:bg-[#ff8148]" href={ORDER} target="_blank" rel="noopener sponsored">Order on WhatsApp</a>
             <a className="btn border-2 border-[#f5e9c8]/50 hover:border-[#f5e9c8]" href={SITE} target="_blank" rel="noopener sponsored">See how Solvaura works</a>
           </div>
           <p className="mt-5 max-w-[48ch] text-[0.95rem] text-[#f5e9c8]/85">It’s the live service, so if you confirm an order you’ll pay for it.</p>
@@ -32,6 +33,28 @@ export function SolvauraAd() {
         </figure>
       </div>
       <Tape />
+    </aside>
+  );
+}
+
+/** The same advert at the size of a panel, for pages inside the site. */
+export function SolvauraCard() {
+  return (
+    <aside aria-label="Advert for Solvaura" className="overflow-hidden rounded-2xl bg-[#1c1209] text-[#f5e9c8]">
+      <Tape />
+      <div className="flex flex-col gap-5 p-5 sm:p-7 md:flex-row md:items-center md:justify-between">
+        <div>
+          <div className="flex items-center gap-3.5">
+            <span className="-rotate-6 rounded-lg bg-[#ff6a2b] px-3 py-1 font-display text-2xl leading-none text-[#1c1209]">AD</span>
+            <h2 className="text-3xl! text-[#f5e9c8]">Hungry? Just text it.</h2>
+          </div>
+          <p className="mt-3 max-w-[52ch]">Solvaura is food delivery inside WhatsApp. Say what you want, pay in the chat, and a rider brings it to you on campus. It’s the live service, so orders are real.</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-3 md:flex-col">
+          <a className="btn bg-[#ff6a2b] text-[#1c1209] [--edge:#a63c0c] hover:bg-[#ff8148]" href={ORDER} target="_blank" rel="noopener sponsored">Order on WhatsApp</a>
+          <a className="btn border-2 border-[#f5e9c8]/50 hover:border-[#f5e9c8]" href={SITE} target="_blank" rel="noopener sponsored">How it works</a>
+        </div>
+      </div>
     </aside>
   );
 }

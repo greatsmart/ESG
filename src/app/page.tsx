@@ -73,6 +73,8 @@ export default async function Landing() {
           </div>
         </section>
 
+        <SolvauraAd />
+
         <section className="bg-navy text-white">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[22rem_1fr] lg:gap-20 lg:py-24">
             <Laurel count={19} onDark label="A laurel with 19 of its 30 leaves in gold" className="mx-auto w-72 md:w-full">
@@ -89,8 +91,6 @@ export default async function Landing() {
             </div>
           </div>
         </section>
-
-        <SolvauraAd />
 
         <section className="bg-foil">
           <div className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
