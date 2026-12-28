@@ -1,98 +1,104 @@
-import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
+import { FlipCard } from "@/components/flip-card";
 import { Laurel } from "@/components/laurel";
+import { SolvauraAd } from "@/components/solvaura-ad";
 import { TryOne } from "@/components/try-one";
 import { currentUser } from "@/lib/auth";
 import { SITE } from "@/lib/constants";
 
-const INSIDE = [
-  ["Library", "Past questions, notes and textbooks that members share. A moderator checks each one before it appears."],
-  ["Practice", "Sets by subject, with the reason behind every answer. Sit them at your own pace or against the clock."],
-  ["Question board", "Post the question that has you stuck. Other students reply, and you mark the answer that helped."],
-  ["AI tutor", "Ask in your own words or send a photo of the question. It works through the steps with you."],
-  ["Flashcards", "Write your own or make them from your notes. The cards you miss come back sooner."],
-  ["Study plan", "Give your exam date and free hours, and get a week-by-week plan you can tick off."],
-] as const;
-
 export default async function Landing() {
   const user = await currentUser();
+  const join = <Link href={user ? "/home" : "/signup"} className="btn btn-navy whitespace-nowrap">{user ? "Keep studying" : "Join free"}</Link>;
   return (
     <>
-      <header className="bg-navy text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-          <Brand dark />
+      <div className="bg-foil text-deep">
+        <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
+          <Brand />
           <nav className="flex items-center gap-2 sm:gap-4">
-            {user
-              ? <Link href="/home" className="btn btn-gold">Dashboard</Link>
-              : <>
-                  <Link href="/login" className="px-2 py-2.5 font-semibold hover:underline">Sign in</Link>
-                  <Link href="/signup" className="btn btn-gold">Join free</Link>
-                </>}
+            {!user && <Link href="/login" className="whitespace-nowrap px-2 py-2.5 font-bold hover:underline">Sign in</Link>}
+            {join}
           </nav>
-        </div>
-      </header>
-      <main>
-        <section className="bg-navy text-white">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-8 lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-14 lg:pb-24 lg:pt-14">
-            <div>
-              <h1 className="text-white" style={{ fontSize: "clamp(2.5rem, 1.6rem + 3.6vw, 4.1rem)", lineHeight: 1.04 }}>
-                Don’t prepare for this exam alone.
-              </h1>
-              <p className="mt-5 max-w-[46ch] text-lg text-white/90">
-                The Exploits Study Group is where students share past questions, solve problems together and practise a little every day.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link href={user ? "/home" : "/signup"} className="btn btn-gold">{user ? "Continue studying" : "Create your account"}</Link>
-                <a href={SITE.whatsapp} target="_blank" rel="noopener" className="btn border border-white/50 text-white hover:border-white">Join the WhatsApp group</a>
-              </div>
+        </header>
+        <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 pt-8 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-14 lg:pb-28 lg:pt-12">
+          <div>
+            <h1 style={{ fontSize: "clamp(3.2rem, 1.9rem + 4.6vw, 5.3rem)", lineHeight: 0.92, letterSpacing: "-0.025em" }}>
+              <span className="block">You’re not cooked.</span> <span className="block">You’ve got us.</span>
+            </h1>
+            <p className="mt-6 max-w-[40ch] text-xl">
+              Past questions, daily practice, an AI tutor and a whole group of students who actually reply. All free.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href={user ? "/home" : "/signup"} className="btn btn-main">{user ? "Keep studying" : "Start my streak"}</Link>
+              <a href={SITE.whatsapp} target="_blank" rel="noopener" className="btn border-2 border-navy hover:bg-white/40">Join the WhatsApp group</a>
             </div>
-            <TryOne />
+          </div>
+          <TryOne />
+        </section>
+      </div>
+
+      <main>
+        <section className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
+          <h2 className="max-w-[16ch] text-5xl sm:text-6xl">Study like it’s a group project that works</h2>
+          <div className="mt-10 grid gap-4 md:grid-cols-6">
+            <Tile className="bg-biro text-white md:col-span-3" title="Five questions a day, the same five for everybody" text="Finish them, then send your squares to the group chat. No spoilers, just pressure.">
+              <div className="w-fit rounded-xl bg-white/12 p-4">
+                <p className="font-display text-xl">Daily five: 4/5</p>
+                <div className="mt-2 flex gap-1.5" aria-hidden>{[1, 1, 0, 1, 1].map((right, i) => <span key={i} className={`size-9 rounded-lg ${right ? "bg-foil" : "bg-white/30"}`} />)}</div>
+              </div>
+            </Tile>
+            <Tile className="bg-white md:col-span-3" title="Snap it. Ask it. Get it." text="Send the AI tutor a photo of the question. It takes you through the steps until it clicks.">
+              <div className="space-y-2">
+                <p className="ml-auto w-fit rounded-2xl rounded-br-sm bg-biro px-4 py-2.5 text-white">explain moles like I’m 12</p>
+                <p className="w-fit max-w-[34ch] rounded-2xl rounded-bl-sm bg-mist px-4 py-2.5">A dozen eggs is 12 eggs. A mole works the same way, just with a much bigger number. Ready to try one?</p>
+              </div>
+            </Tile>
+            <Tile className="bg-pink md:col-span-2" title="Stuck? Post it" text="Someone in the group has solved it before. You mark the answer that helped.">
+              <p className="rounded-xl bg-white p-4 font-semibold">Why do we flip the sign when we divide by a negative?<span className="hint mt-1 block font-normal">3 replies, answered</span></p>
+            </Tile>
+            <Tile className="bg-navy text-white md:col-span-2" title="Cards that remember what you forget" text="Make them from your notes. The ones you miss come back sooner.">
+              <FlipCard front="Which organelle makes ATP?" back="Mitochondria" />
+            </Tile>
+            <Tile className="bg-white md:col-span-2" title="A plan for the weeks you have left" text="Give it your exam date and free hours. Tick things off as you go.">
+              <ul className="space-y-1.5">
+                {[["Quadratic equations", true], ["Waves and sound", true], ["Essay practice", false]].map(([task, done]) => (
+                  <li key={String(task)} className="flex items-center gap-3">
+                    <span aria-hidden className={`size-6 rounded-full border-2 border-navy ${done ? "bg-navy" : ""}`} /><span className={done ? "line-through opacity-70" : "font-semibold"}>{task}</span>
+                  </li>
+                ))}
+              </ul>
+            </Tile>
+            <Tile className="bg-foil md:col-span-6" title="Past questions without begging in five group chats" text="Members share past papers, notes and textbooks. A moderator checks each one before it goes up." />
           </div>
         </section>
 
-        <section className="bg-white">
-          <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
-            <h2 className="max-w-[18ch] text-4xl">Everything the group shares, in one place</h2>
-            <dl className="mt-10 grid gap-x-14 sm:grid-cols-2">
-              {INSIDE.map(([name, text]) => (
-                <div key={name} className="border-t border-line py-5">
-                  <dt className="font-display text-2xl text-navy">{name}</dt>
-                  <dd className="mt-1.5 max-w-[52ch]">{text}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        <section>
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[20rem_1fr] lg:gap-20 lg:py-20">
-            <Laurel count={19} label="A laurel with 19 of its 30 leaves in gold" className="mx-auto w-64 md:w-full">
-              <p><span className="block font-display text-6xl leading-none text-navy">19</span>days in a row</p>
+        <section className="bg-navy text-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[22rem_1fr] lg:gap-20 lg:py-24">
+            <Laurel count={19} onDark label="A laurel with 19 of its 30 leaves in gold" className="mx-auto w-72 md:w-full">
+              <p><span className="block font-display text-7xl leading-none text-foil">19</span>days in a row</p>
             </Laurel>
             <div>
-              <h2 className="max-w-[20ch] text-4xl">Your laurel grows a leaf for each day you study</h2>
-              <p className="mt-4 max-w-[58ch] text-lg">
-                It is the wreath from our crest, and thirty days in a row close it. Miss a day and a rest day covers you, because a hard week should not undo a good month.
+              <h2 className="max-w-[14ch] text-5xl text-white sm:text-6xl">Show up. Grow a leaf.</h2>
+              <p className="mt-5 max-w-[52ch] text-lg text-white/90">
+                Every day you study adds a leaf to your laurel. Thirty in a row closes the wreath. Bad day? A rest day covers you, so one miss doesn’t wipe the streak.
               </p>
-              <p className="mt-3 max-w-[58ch] text-lg">
-                Points from practice and from helping others put you on the weekly table, which starts again every Monday.
+              <p className="mt-3 max-w-[52ch] text-lg text-white/90">
+                Helping people earns points too. The weekly table resets every Monday, so nobody stays on top for free.
               </p>
             </div>
           </div>
         </section>
 
-        <Solvaura />
+        <SolvauraAd />
 
-        <section className="bg-navy text-white">
-          <div className="mx-auto flex max-w-6xl flex-col gap-7 px-5 py-16 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="text-4xl text-white">{SITE.motto}</h2>
-              <p className="mt-3 max-w-[50ch] text-white/90">Joining is free. Bring the question that has you stuck.</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link href={user ? "/home" : "/signup"} className="btn btn-gold">{user ? "Continue studying" : "Create your account"}</Link>
-              <a href={SITE.whatsapp} target="_blank" rel="noopener" className="btn border border-white/50 text-white hover:border-white">Join the WhatsApp group</a>
+        <section className="bg-foil">
+          <div className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
+            <h2 className="max-w-[14ch]" style={{ fontSize: "clamp(2.8rem, 1.8rem + 4.6vw, 5.2rem)", lineHeight: 0.95 }}>{SITE.motto}</h2>
+            <p className="mt-5 text-xl">That’s what TEAM stands for on our crest. Bring the question that has you stuck.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {join}
+              <a href={SITE.whatsapp} target="_blank" rel="noopener" className="btn border-2 border-navy hover:bg-white/40">Join the WhatsApp group</a>
             </div>
           </div>
         </section>
@@ -106,28 +112,14 @@ export default async function Landing() {
   );
 }
 
-/** An advert. It keeps Solvaura's own colours so nobody takes it for part of the study group. */
-function Solvaura() {
-  const site = "https://solvaura-showcase.vercel.app";
+function Tile({ title, text, className, children }: { title: string; text: string; className: string; children?: ReactNode }) {
   return (
-    <aside aria-labelledby="solvaura" className="bg-[#f5e9c8] text-[#1c1209]">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 lg:grid-cols-[5fr_6fr] lg:gap-16">
-        <div>
-          <p className="text-[0.95rem] text-[#3d2b12]">Advert from Solvaura</p>
-          <h2 id="solvaura" className="mt-2 text-4xl text-[#1c1209]">Lunch, ordered in a WhatsApp chat</h2>
-          <p className="mt-4 max-w-[48ch] text-lg">
-            Tell Solvaura what you want to eat, in your own words. It confirms the price, takes the payment and sends a rider with your food.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a className="btn bg-[#1c1209] text-[#f5e9c8] hover:bg-black" href="https://wa.me/2348155616492?text=hi" target="_blank" rel="noopener sponsored">Order on WhatsApp</a>
-            <a className="btn border border-[#1c1209]/50 hover:border-[#1c1209]" href={site} target="_blank" rel="noopener sponsored">See the Solvaura site</a>
-          </div>
-          <p className="mt-4 max-w-[48ch] text-[0.95rem] text-[#3d2b12]">For campus deliveries. This is the live service, so an order you confirm is a real one.</p>
-        </div>
-        <a href={site} target="_blank" rel="noopener sponsored" className="block overflow-hidden rounded-lg border border-[#1c1209]/25">
-          <Image src="/solvaura.webp" alt="The Solvaura site, showing an order for jollof rice placed in a WhatsApp chat" width={1200} height={800} sizes="(min-width: 1024px) 560px, 100vw" />
-        </a>
+    <div className={`flex flex-col justify-between gap-7 rounded-3xl p-6 sm:p-7 ${className}`}>
+      <div>
+        <h3 className="text-3xl text-current">{title}</h3>
+        <p className="mt-2.5 max-w-[48ch] text-lg">{text}</p>
       </div>
-    </aside>
+      {children}
+    </div>
   );
 }

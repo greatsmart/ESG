@@ -105,7 +105,7 @@ export function Chat({ chatId, initial, draft = "" }: { chatId: string | null; i
           </div>
         )}
         {messages.map((m, i) => m.role === "user" ? (
-          <div key={i} className="ml-auto w-fit max-w-[85%] rounded-lg bg-navy px-4 py-3 text-white">
+          <div key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-biro px-4 py-3 text-white">
             {/* eslint-disable-next-line @next/next/no-img-element -- a private photo or a local preview */}
             {m.image && <img src={m.image} alt="The photo you sent" className="mb-2 max-h-64 rounded" />}
             <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>
@@ -115,7 +115,7 @@ export function Chat({ chatId, initial, draft = "" }: { chatId: string | null; i
         ))}
         <div ref={end} className="scroll-mb-48" />
       </div>
-      <form onSubmit={submit} className="sticky bottom-20 mt-6 rounded-lg border border-navy/35 bg-white p-3 lg:bottom-4">
+      <form onSubmit={submit} className="sticky bottom-20 mt-6 rounded-2xl border-2 border-navy/30 bg-white p-3 lg:bottom-4">
         <p aria-live="polite" className="text-fail">{error}</p>
         {photo && (
           <div className="relative mb-2 w-fit">

@@ -35,21 +35,21 @@ export default async function Page() {
 
   return (
     <div className="space-y-10">
-      <section className="grid items-center gap-6 rounded-lg bg-navy p-5 text-white sm:grid-cols-[11rem_1fr] sm:gap-9 sm:p-8">
+      <section className="grid items-center gap-6 rounded-2xl bg-biro p-5 text-white sm:grid-cols-[11rem_1fr] sm:gap-9 sm:p-8">
         <Laurel count={streak} onDark fresh={studied} label={`Your laurel: ${streak} days in a row`} className="mx-auto w-44">
           <div><p className="font-display text-4xl leading-none text-foil">{streak}</p><p className="text-[0.9rem]">{streak === 1 ? "day" : "days"}</p></div>
         </Laurel>
         <div>
-          <h1 className="text-white">Hello, {user.name.split(" ")[0]}</h1>
+          <h1 className="text-white">Hey, {user.name.split(" ")[0]}</h1>
           <p className="mt-2 text-lg text-white/90">
-            {studied ? "Today’s leaf is on your laurel." : streak ? "Study today to add the next leaf." : "Answer five questions to grow your first leaf."}
+            {studied ? "You showed up. Today’s leaf is on your laurel." : streak ? "Your streak is waiting. Five questions keep it alive." : "Five questions. Two minutes. Your first leaf."}
             {user.restDays > 0 && streak > 0 && ` You have ${user.restDays} rest ${user.restDays === 1 ? "day" : "days"} in hand.`}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             {daily?.finishedAt
               ? <Link href={`/practice/run/${daily.id}`} className="btn btn-gold">Review today’s five ({daily.score}/{daily.questionIds.length})</Link>
               : <form action={startDaily}><button className="btn btn-gold">{daily ? "Finish the daily five" : `Start the daily five`}</button></form>}
-            {!daily?.finishedAt && <span className="text-white/85">{DAILY_COUNT} questions, the same for everyone today</span>}
+            {!daily?.finishedAt && <span className="text-white/85">{DAILY_COUNT} questions, the same ones everybody gets today</span>}
           </div>
         </div>
       </section>
@@ -75,7 +75,7 @@ export default async function Page() {
 
       <section className="grid gap-10 md:grid-cols-2">
         <div>
-          <h2>Work on these next</h2>
+          <h2>Fix these next</h2>
           <ul className="rows mt-3 border-y border-line">
             {due!.n > 0 && <li className="flex items-center justify-between gap-3 py-3"><span>{due!.n} {due!.n === 1 ? "flashcard is" : "flashcards are"} due</span><Link className="link" href="/flashcards">Review</Link></li>}
             {weak.map((t) => <li key={t.subject + t.topic} className="py-3">{t.topic} <span className="hint block">{t.subject}, {t.wrong} to fix</span></li>)}
@@ -84,7 +84,7 @@ export default async function Page() {
           {weak.length > 0 && <form action={startMistakes} className="mt-4"><button className="btn btn-line">Retry the questions you missed</button></form>}
         </div>
         <div>
-          <h2>Can you help with one?</h2>
+          <h2>Someone needs you</h2>
           <ul className="rows mt-3 border-y border-line">
             {open.map((p) => (
               <li key={p.id} className="py-3"><Link className="font-semibold text-navy hover:underline" href={`/board/${p.id}`}>{p.title}</Link>

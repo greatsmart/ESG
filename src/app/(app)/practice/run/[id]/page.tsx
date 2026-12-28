@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Laurel } from "@/components/laurel";
 import { Md } from "@/components/md";
 import { Runner } from "@/components/runner";
+import { ShareScore, Squares } from "@/components/share-score";
 import { getDb } from "@/db";
 import { attempts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
@@ -43,16 +44,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   const score = attempt.score ?? 0;
   const share = score / list.length;
+  const marks = list.map((q, i) => attempt.answers[i] === q.answer);
   const streak = liveStreak(user, today());
   return (
     <div className="space-y-8">
-      <section className="grid items-center gap-6 rounded-lg bg-navy p-6 text-white sm:grid-cols-[1fr_9rem] sm:p-8">
+      <section className="grid items-center gap-6 rounded-2xl bg-biro p-6 text-white sm:grid-cols-[1fr_9rem] sm:p-8">
         <div>
-          <h1 className="text-white">{score} out of {list.length}</h1>
-          <p className="mt-2 text-lg text-white/90">{attempt.title}. {share === 1 ? "Every question right." : share >= 0.7 ? "Strong work. Go over the ones you missed." : share >= 0.4 ? "A fair start. The explanations below show what to fix." : "This one needs more time. Read each explanation, then try again in a few days."}</p>
+          <h1 className="text-5xl! text-white">{score} out of {list.length}</h1>
+          <Squares marks={marks} className="mt-4" />
+          <p className="mt-2 text-lg text-white/90">{attempt.title}. {share === 1 ? "Clean sheet. Nobody can tell you anything today." : share >= 0.7 ? "That was strong. Now fix the ones you missed." : share >= 0.4 ? "Decent start. The reasons below show what to fix." : "Rough one. It happens. Read the reasons, then run it back in a few days."}</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/practice" className="btn btn-gold">Choose another set</Link>
-            <Link href="/home" className="btn border border-white/50 hover:border-white">Go home</Link>
+            <ShareScore title={attempt.title} score={score} marks={marks} daily={attempt.kind === "daily"} />
+            <Link href="/practice" className="btn border-2 border-white/50 hover:border-white">Choose another set</Link>
+            <Link href="/home" className="btn border-2 border-white/50 hover:border-white">Go home</Link>
           </div>
         </div>
         <Laurel count={streak} onDark fresh label={`Your laurel: ${streak} days in a row`} className="mx-auto w-36"><span className="font-display text-3xl text-foil">{streak}</span></Laurel>

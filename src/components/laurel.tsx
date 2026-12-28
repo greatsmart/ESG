@@ -29,19 +29,19 @@ export function Laurel({
   count: number; onDark?: boolean; fresh?: boolean; label: string; className?: string; children?: ReactNode;
 }) {
   const filled = count === 0 ? 0 : ((count - 1) % LEAVES) + 1;
-  const empty = onDark ? "rgb(255 255 255 / 0.13)" : "#dfe4ef";
+  const empty = onDark ? "rgb(255 255 255 / 0.2)" : "#dfe4ef";
   return (
     <div className={`relative aspect-square ${className ?? ""}`}>
       <svg viewBox="0 0 200 200" role="img" aria-label={label} className="absolute inset-0 size-full">
         {([-1, 1] as const).map((side) => (
-          <path key={side} d={branch(side)} fill="none" stroke={onDark ? "rgb(240 207 124 / 0.45)" : "#d9c08a"} strokeWidth="1.6" />
+          <path key={side} d={branch(side)} fill="none" stroke={onDark ? "rgb(255 198 41 / 0.5)" : "#f0cc74"} strokeWidth="1.6" />
         ))}
         {leaves.map((leaf, i) => (
           <g key={i} transform={`translate(${leaf.x} ${leaf.y}) rotate(${leaf.turn})`}>
             <path
               d={LEAF}
               className={`leaf ${fresh && i === filled - 1 ? "leaf-new" : ""}`}
-              fill={i < filled ? (onDark ? "#f0cf7c" : "#c9982f") : empty}
+              fill={i < filled ? (onDark ? "#ffc629" : "#f2ab00") : empty}
             />
           </g>
         ))}

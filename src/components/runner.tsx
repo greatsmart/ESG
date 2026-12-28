@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { answerQuestion, finishQuiz } from "@/app/actions/study";
+import { Burst } from "./burst";
 import { Md } from "./md";
 
 type Marked = { answer: number; explanation: string };
@@ -14,6 +15,7 @@ export function Runner({ id, title, exam, questions, answers: saved, endsAt }: {
   const [marks, setMarks] = useState(questions.map((q) => q.marked));
   const [at, setAt] = useState(() => Math.max(0, saved.indexOf(null)));
   const [points, setPoints] = useState(0);
+  const [fresh, setFresh] = useState(-1);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -22,9 +24,13 @@ export function Runner({ id, title, exam, questions, answers: saved, endsAt }: {
   const mark = marks[at];
   const answered = answers.filter((a) => a !== null).length;
   const last = at === questions.length - 1;
+  const right = Boolean(mark && answers[at] === mark.answer);
+  let run = 0;
+  while (at - run >= 0 && marks[at - run] && marks[at - run]!.answer === answers[at - run]) run++;
 
   function go(to: number) {
     setAt(to);
+    setFresh(-1);
     setError("");
     heading.current?.focus();
   }
@@ -46,6 +52,7 @@ export function Runner({ id, title, exam, questions, answers: saved, endsAt }: {
         if (result.answer !== undefined) {
           setMarks((list) => list.map((m, i) => (i === index ? result : m)));
           setPoints((n) => n + result.xp);
+          setFresh(index);
         }
       } catch {
         put(before);
@@ -69,15 +76,16 @@ export function Runner({ id, title, exam, questions, answers: saved, endsAt }: {
           {endsAt ? <Clock endsAt={endsAt} onEnd={finish} /> : <span className="hint" aria-live="polite">{points > 0 && `+${points} points`}</span>}
         </div>
         <div className="panel mt-4">
-          <h1 ref={heading} tabIndex={-1} className="hint font-sans! outline-none">Question {at + 1} of {questions.length}{!exam && question.topic && `, ${question.topic}`}</h1>
+          <h1 ref={heading} tabIndex={-1} className="hint font-sans! font-normal! tracking-normal! outline-none">Question {at + 1} of {questions.length}{!exam && question.topic && `, ${question.topic}`}</h1>
           <div className="mt-2 text-xl text-navy"><Md>{question.body}</Md></div>
           <div className="mt-5 space-y-2.5">
             {question.options.map((option, i) => (
               <button
-                key={i} className="choice" onClick={() => pick(i)} disabled={Boolean(mark)} aria-pressed={answers[at] === i}
+                key={`${at}-${i}`} className="choice relative" onClick={() => pick(i)} disabled={Boolean(mark)} aria-pressed={answers[at] === i}
                 data-state={mark ? (i === mark.answer ? "right" : i === answers[at] ? "wrong" : undefined) : answers[at] === i ? "picked" : undefined}
               >
                 <span className="bubble">{"ABCDE"[i]}</span><Md inline>{option}</Md>
+                {right && fresh === at && mark!.answer === i && <Burst />}
               </button>
             ))}
           </div>
@@ -85,7 +93,7 @@ export function Runner({ id, title, exam, questions, answers: saved, endsAt }: {
             {error && <p className="mt-4 rounded-md bg-failbg px-3.5 py-2.5 text-fail">{error}</p>}
             {mark && (
               <div className="mt-5">
-                <p className={`font-bold ${answers[at] === mark.answer ? "text-pass" : "text-fail"}`}>{answers[at] === mark.answer ? "Correct" : `The answer is ${"ABCDE"[mark.answer]}`}</p>
+                <p className={`font-display text-xl ${right ? "text-pass" : "text-fail"}`}>{right ? (run > 1 ? `Correct. ${run} in a row!` : "Correct") : `Not quite. The answer is ${"ABCDE"[mark.answer]}`}</p>
                 <Md>{mark.explanation}</Md>
               </div>
             )}
