@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { chatMessages, chats } from "@/db/schema";
 import { aiReady, fileContent, tutorReply, type Turn } from "@/lib/ai";
-import { saveFile, sniff } from "@/lib/files";
+import { hasRoomFor, saveFile, sniff } from "@/lib/files";
 import { fail, signedPost, text } from "@/lib/http";
 import { isId } from "@/lib/ids";
 import { allow } from "@/lib/limits";
@@ -22,6 +22,7 @@ export const POST = signedPost(async (user, body) => {
     const mime = sniff(bytes);
     if (!mime?.startsWith("image/")) return fail("Attach a JPG, PNG or WebP photo.");
     if (!(await allow(`photo:${user.id}`, 30, 86_400))) return fail("You have sent 30 photos today. Type the question instead.", 429);
+    if (!(await hasRoomFor(bytes.length))) return fail("There is no space left for photos. Type the question instead.", 507);
     photo = { mime, bytes };
   }
   if (!message && !photo) return fail("Write a question first.");

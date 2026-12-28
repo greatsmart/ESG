@@ -1,8 +1,11 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, customType, date, index, integer, jsonb, pgTable, primaryKey,
+  boolean, customType, date, index, integer, jsonb, pgSchema, primaryKey,
   text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
+
+/** ESG keeps to its own schema, so it can share a database with other apps. */
+export const esg = pgSchema("esg");
 
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
   dataType: () => "bytea",
@@ -16,7 +19,7 @@ export type PlanData = {
   weeks: { title: string; focus: string; tasks: { subject: string; task: string; minutes: number }[] }[];
 };
 
-export const users = pgTable("users", {
+export const users = esg.table("users", {
   id: id(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
@@ -36,26 +39,26 @@ export const users = pgTable("users", {
   createdAt: createdAt(),
 }).enableRLS();
 
-export const sessions = pgTable("sessions", {
+export const sessions = esg.table("sessions", {
   tokenHash: text("token_hash").primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }, (t) => [index("sessions_user_idx").on(t.userId)]).enableRLS();
 
-export const resetTokens = pgTable("reset_tokens", {
+export const resetTokens = esg.table("reset_tokens", {
   tokenHash: text("token_hash").primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }).enableRLS();
 
 /** Fixed-window counters for sign-in attempts, posting and AI use. */
-export const counters = pgTable("counters", {
+export const counters = esg.table("counters", {
   key: text("key").primaryKey(),
   count: integer("count").notNull().default(0),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }).enableRLS();
 
-export const files = pgTable("files", {
+export const files = esg.table("files", {
   id: id(),
   ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
   name: text("name").notNull(),
@@ -65,13 +68,13 @@ export const files = pgTable("files", {
   createdAt: createdAt(),
 }).enableRLS();
 
-export const fileChunks = pgTable("file_chunks", {
+export const fileChunks = esg.table("file_chunks", {
   fileId: uuid("file_id").notNull().references(() => files.id, { onDelete: "cascade" }),
   idx: integer("idx").notNull(),
   data: bytea("data").notNull(),
 }, (t) => [primaryKey({ columns: [t.fileId, t.idx] })]).enableRLS();
 
-export const materials = pgTable("materials", {
+export const materials = esg.table("materials", {
   id: id(),
   title: text("title").notNull(),
   kind: text("kind").notNull(),
@@ -88,7 +91,7 @@ export const materials = pgTable("materials", {
   createdAt: createdAt(),
 }, (t) => [index("materials_status_idx").on(t.status, t.createdAt)]).enableRLS();
 
-export const quizzes = pgTable("quizzes", {
+export const quizzes = esg.table("quizzes", {
   id: id(),
   slug: text("slug").unique(),
   title: text("title").notNull(),
@@ -100,7 +103,7 @@ export const quizzes = pgTable("quizzes", {
   createdAt: createdAt(),
 }, (t) => [index("quizzes_owner_idx").on(t.createdBy)]).enableRLS();
 
-export const questions = pgTable("questions", {
+export const questions = esg.table("questions", {
   id: id(),
   quizId: uuid("quiz_id").notNull().references(() => quizzes.id, { onDelete: "cascade" }),
   position: integer("position").notNull(),
@@ -111,7 +114,7 @@ export const questions = pgTable("questions", {
   explanation: text("explanation").notNull(),
 }, (t) => [uniqueIndex("questions_quiz_position_idx").on(t.quizId, t.position)]).enableRLS();
 
-export const attempts = pgTable("attempts", {
+export const attempts = esg.table("attempts", {
   id: id(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
@@ -129,7 +132,7 @@ export const attempts = pgTable("attempts", {
   uniqueIndex("attempts_one_daily_idx").on(t.userId, t.day).where(sql`kind = 'daily'`),
 ]).enableRLS();
 
-export const questionStats = pgTable("question_stats", {
+export const questionStats = esg.table("question_stats", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   questionId: uuid("question_id").notNull().references(() => questions.id, { onDelete: "cascade" }),
   seen: integer("seen").notNull().default(0),
@@ -138,7 +141,7 @@ export const questionStats = pgTable("question_stats", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.questionId] })]).enableRLS();
 
-export const decks = pgTable("decks", {
+export const decks = esg.table("decks", {
   id: id(),
   ownerId: uuid("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
@@ -147,7 +150,7 @@ export const decks = pgTable("decks", {
   createdAt: createdAt(),
 }, (t) => [index("decks_owner_idx").on(t.ownerId)]).enableRLS();
 
-export const cards = pgTable("cards", {
+export const cards = esg.table("cards", {
   id: id(),
   deckId: uuid("deck_id").notNull().references(() => decks.id, { onDelete: "cascade" }),
   position: integer("position").notNull(),
@@ -155,14 +158,14 @@ export const cards = pgTable("cards", {
   back: text("back").notNull(),
 }, (t) => [index("cards_deck_idx").on(t.deckId)]).enableRLS();
 
-export const cardReviews = pgTable("card_reviews", {
+export const cardReviews = esg.table("card_reviews", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   cardId: uuid("card_id").notNull().references(() => cards.id, { onDelete: "cascade" }),
   box: integer("box").notNull(),
   dueOn: date("due_on").notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.cardId] })]).enableRLS();
 
-export const posts = pgTable("posts", {
+export const posts = esg.table("posts", {
   id: id(),
   authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
   kind: text("kind").$type<"question" | "discussion" | "suggestion">().notNull(),
@@ -176,7 +179,7 @@ export const posts = pgTable("posts", {
   createdAt: createdAt(),
 }, (t) => [index("posts_created_idx").on(t.createdAt)]).enableRLS();
 
-export const replies = pgTable("replies", {
+export const replies = esg.table("replies", {
   id: id(),
   postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
   authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
@@ -190,19 +193,19 @@ export const replies = pgTable("replies", {
   uniqueIndex("replies_one_ai_idx").on(t.postId).where(sql`is_ai`),
 ]).enableRLS();
 
-export const votes = pgTable("votes", {
+export const votes = esg.table("votes", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   targetId: uuid("target_id").notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.targetId] })]).enableRLS();
 
-export const chats = pgTable("chats", {
+export const chats = esg.table("chats", {
   id: id(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   createdAt: createdAt(),
 }, (t) => [index("chats_user_idx").on(t.userId, t.createdAt)]).enableRLS();
 
-export const chatMessages = pgTable("chat_messages", {
+export const chatMessages = esg.table("chat_messages", {
   id: id(),
   chatId: uuid("chat_id").notNull().references(() => chats.id, { onDelete: "cascade" }),
   role: text("role").$type<"user" | "assistant">().notNull(),
@@ -211,7 +214,7 @@ export const chatMessages = pgTable("chat_messages", {
   createdAt: createdAt(),
 }, (t) => [index("chat_messages_chat_idx").on(t.chatId, t.createdAt)]).enableRLS();
 
-export const plans = pgTable("plans", {
+export const plans = esg.table("plans", {
   userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
   data: jsonb("data").$type<PlanData>().notNull(),
   done: jsonb("done").$type<string[]>().notNull().default([]),
@@ -219,20 +222,20 @@ export const plans = pgTable("plans", {
 }).enableRLS();
 
 /** One row per reward. The key stops the same thing from being rewarded twice. */
-export const xpEvents = pgTable("xp_events", {
+export const xpEvents = esg.table("xp_events", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   key: text("key").notNull(),
   amount: integer("amount").notNull(),
   day: date("day").notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.key] }), index("xp_day_idx").on(t.day)]).enableRLS();
 
-export const badges = pgTable("badges", {
+export const badges = esg.table("badges", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   key: text("key").notNull(),
   earnedAt: timestamp("earned_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.key] })]).enableRLS();
 
-export const reports = pgTable("reports", {
+export const reports = esg.table("reports", {
   id: id(),
   reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
   targetType: text("target_type").$type<"post" | "reply" | "material">().notNull(),

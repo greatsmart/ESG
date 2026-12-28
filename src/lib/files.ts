@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { fileChunks, files } from "@/db/schema";
 import { CHUNK_BYTES } from "./constants";
@@ -14,6 +14,16 @@ export function sniff(bytes: Uint8Array): string | null {
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47])) return "image/png";
   if (startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)) return "image/webp";
   return null;
+}
+
+/** Files share the database with everything else, so filling it would stop the whole site. */
+export async function hasRoomFor(size: number) {
+  const db = await getDb();
+  const dayAgo = new Date(Date.now() - 86_400_000);
+  await db.delete(files).where(and(eq(files.complete, false), lt(files.createdAt, dayAgo)));
+  const [used] = await db.select({ bytes: sql<string>`coalesce(sum(${files.size}), 0)` }).from(files);
+  const limit = (Number(process.env.UPLOAD_LIMIT_MB) || 200) * 1024 * 1024;
+  return Number(used!.bytes) + size <= limit;
 }
 
 export async function saveFile(ownerId: string, name: string, mime: string, bytes: Uint8Array) {

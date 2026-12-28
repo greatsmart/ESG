@@ -1,12 +1,12 @@
 {
-  "id": "61a16031-cd67-45e6-884f-d091c902c4de",
+  "id": "c93d5a1b-da76-4269-b265-de13f1619ea7",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.attempts": {
+    "esg.attempts": {
       "name": "attempts",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -133,6 +133,7 @@
           "name": "attempts_user_id_users_id_fk",
           "tableFrom": "attempts",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -149,9 +150,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.badges": {
+    "esg.badges": {
       "name": "badges",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "user_id": {
           "name": "user_id",
@@ -179,6 +180,7 @@
           "name": "badges_user_id_users_id_fk",
           "tableFrom": "badges",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -203,9 +205,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.card_reviews": {
+    "esg.card_reviews": {
       "name": "card_reviews",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "user_id": {
           "name": "user_id",
@@ -238,6 +240,7 @@
           "name": "card_reviews_user_id_users_id_fk",
           "tableFrom": "card_reviews",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -251,6 +254,7 @@
           "name": "card_reviews_card_id_cards_id_fk",
           "tableFrom": "card_reviews",
           "tableTo": "cards",
+          "schemaTo": "esg",
           "columnsFrom": [
             "card_id"
           ],
@@ -275,9 +279,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.cards": {
+    "esg.cards": {
       "name": "cards",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -333,6 +337,7 @@
           "name": "cards_deck_id_decks_id_fk",
           "tableFrom": "cards",
           "tableTo": "decks",
+          "schemaTo": "esg",
           "columnsFrom": [
             "deck_id"
           ],
@@ -349,9 +354,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.chat_messages": {
+    "esg.chat_messages": {
       "name": "chat_messages",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -420,6 +425,7 @@
           "name": "chat_messages_chat_id_chats_id_fk",
           "tableFrom": "chat_messages",
           "tableTo": "chats",
+          "schemaTo": "esg",
           "columnsFrom": [
             "chat_id"
           ],
@@ -433,6 +439,7 @@
           "name": "chat_messages_image_id_files_id_fk",
           "tableFrom": "chat_messages",
           "tableTo": "files",
+          "schemaTo": "esg",
           "columnsFrom": [
             "image_id"
           ],
@@ -449,9 +456,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.chats": {
+    "esg.chats": {
       "name": "chats",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -508,6 +515,7 @@
           "name": "chats_user_id_users_id_fk",
           "tableFrom": "chats",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -524,9 +532,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.counters": {
+    "esg.counters": {
       "name": "counters",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "key": {
           "name": "key",
@@ -556,9 +564,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.decks": {
+    "esg.decks": {
       "name": "decks",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -622,6 +630,7 @@
           "name": "decks_owner_id_users_id_fk",
           "tableFrom": "decks",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "owner_id"
           ],
@@ -638,9 +647,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.file_chunks": {
+    "esg.file_chunks": {
       "name": "file_chunks",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "file_id": {
           "name": "file_id",
@@ -667,6 +676,7 @@
           "name": "file_chunks_file_id_files_id_fk",
           "tableFrom": "file_chunks",
           "tableTo": "files",
+          "schemaTo": "esg",
           "columnsFrom": [
             "file_id"
           ],
@@ -691,9 +701,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.files": {
+    "esg.files": {
       "name": "files",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -747,6 +757,7 @@
           "name": "files_owner_id_users_id_fk",
           "tableFrom": "files",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "owner_id"
           ],
@@ -763,9 +774,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.materials": {
+    "esg.materials": {
       "name": "materials",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -885,6 +896,7 @@
           "name": "materials_file_id_files_id_fk",
           "tableFrom": "materials",
           "tableTo": "files",
+          "schemaTo": "esg",
           "columnsFrom": [
             "file_id"
           ],
@@ -898,6 +910,7 @@
           "name": "materials_uploader_id_users_id_fk",
           "tableFrom": "materials",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "uploader_id"
           ],
@@ -914,9 +927,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.plans": {
+    "esg.plans": {
       "name": "plans",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "user_id": {
           "name": "user_id",
@@ -951,6 +964,7 @@
           "name": "plans_user_id_users_id_fk",
           "tableFrom": "plans",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -967,9 +981,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.posts": {
+    "esg.posts": {
       "name": "posts",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -1065,6 +1079,7 @@
           "name": "posts_author_id_users_id_fk",
           "tableFrom": "posts",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "author_id"
           ],
@@ -1081,9 +1096,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.question_stats": {
+    "esg.question_stats": {
       "name": "question_stats",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "user_id": {
           "name": "user_id",
@@ -1131,6 +1146,7 @@
           "name": "question_stats_user_id_users_id_fk",
           "tableFrom": "question_stats",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -1144,6 +1160,7 @@
           "name": "question_stats_question_id_questions_id_fk",
           "tableFrom": "question_stats",
           "tableTo": "questions",
+          "schemaTo": "esg",
           "columnsFrom": [
             "question_id"
           ],
@@ -1168,9 +1185,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.questions": {
+    "esg.questions": {
       "name": "questions",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -1251,6 +1268,7 @@
           "name": "questions_quiz_id_quizzes_id_fk",
           "tableFrom": "questions",
           "tableTo": "quizzes",
+          "schemaTo": "esg",
           "columnsFrom": [
             "quiz_id"
           ],
@@ -1267,9 +1285,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.quizzes": {
+    "esg.quizzes": {
       "name": "quizzes",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -1351,6 +1369,7 @@
           "name": "quizzes_created_by_users_id_fk",
           "tableFrom": "quizzes",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "created_by"
           ],
@@ -1364,6 +1383,7 @@
           "name": "quizzes_material_id_materials_id_fk",
           "tableFrom": "quizzes",
           "tableTo": "materials",
+          "schemaTo": "esg",
           "columnsFrom": [
             "material_id"
           ],
@@ -1388,9 +1408,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.replies": {
+    "esg.replies": {
       "name": "replies",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -1484,6 +1504,7 @@
           "name": "replies_post_id_posts_id_fk",
           "tableFrom": "replies",
           "tableTo": "posts",
+          "schemaTo": "esg",
           "columnsFrom": [
             "post_id"
           ],
@@ -1497,6 +1518,7 @@
           "name": "replies_author_id_users_id_fk",
           "tableFrom": "replies",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "author_id"
           ],
@@ -1513,9 +1535,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.reports": {
+    "esg.reports": {
       "name": "reports",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -1569,6 +1591,7 @@
           "name": "reports_reporter_id_users_id_fk",
           "tableFrom": "reports",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "reporter_id"
           ],
@@ -1585,9 +1608,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.reset_tokens": {
+    "esg.reset_tokens": {
       "name": "reset_tokens",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "token_hash": {
           "name": "token_hash",
@@ -1614,6 +1637,7 @@
           "name": "reset_tokens_user_id_users_id_fk",
           "tableFrom": "reset_tokens",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -1630,9 +1654,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.sessions": {
+    "esg.sessions": {
       "name": "sessions",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "token_hash": {
           "name": "token_hash",
@@ -1675,6 +1699,7 @@
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -1691,9 +1716,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.users": {
+    "esg.users": {
       "name": "users",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "id": {
           "name": "id",
@@ -1825,9 +1850,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.votes": {
+    "esg.votes": {
       "name": "votes",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "user_id": {
           "name": "user_id",
@@ -1848,6 +1873,7 @@
           "name": "votes_user_id_users_id_fk",
           "tableFrom": "votes",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -1872,9 +1898,9 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.xp_events": {
+    "esg.xp_events": {
       "name": "xp_events",
-      "schema": "",
+      "schema": "esg",
       "columns": {
         "user_id": {
           "name": "user_id",
@@ -1923,6 +1949,7 @@
           "name": "xp_events_user_id_users_id_fk",
           "tableFrom": "xp_events",
           "tableTo": "users",
+          "schemaTo": "esg",
           "columnsFrom": [
             "user_id"
           ],
@@ -1949,7 +1976,9 @@
     }
   },
   "enums": {},
-  "schemas": {},
+  "schemas": {
+    "esg": "esg"
+  },
   "sequences": {},
   "roles": {},
   "policies": {},

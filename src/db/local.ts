@@ -11,7 +11,7 @@ export async function openLocal() {
   const dir = process.env.LOCAL_DB_DIR ?? ".data/db";
   mkdirSync(dir, { recursive: true });
   const db = drizzle(new PGlite(dir), { schema });
-  await migrate(db, { migrationsFolder: "drizzle" });
+  await migrate(db, { migrationsFolder: "drizzle", migrationsSchema: "esg" });
   // Both drivers share the same query builder; only the connection differs.
   const shared = db as unknown as PostgresJsDatabase<typeof schema>;
   await seed(shared);

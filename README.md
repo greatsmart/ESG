@@ -26,6 +26,7 @@ To change a setting, copy `.env.example` to `.env.local` and edit it there.
 | `ANTHROPIC_API_KEY` | Turns on every AI feature. |
 | `ADMIN_SETUP_CODE` | A secret of at least 12 characters that makes you the admin. |
 | `NEXT_PUBLIC_SITE_URL` | The site's address, used in password reset links. |
+| `UPLOAD_LIMIT_MB` | Optional. Total space for uploaded files, 200 MB unless changed. |
 | `AI_MODEL`, `AI_DAILY_LIMIT`, `AI_SITE_DAILY_LIMIT` | Optional. The model, and the daily AI requests for each student (25) and the whole site (500). |
 
 3. Deploy. The build creates the tables and adds the starter questions. Running it again is safe.
@@ -37,7 +38,7 @@ Give preview deployments their own database, because every Vercel build applies 
 
 - **AI** lives in `src/lib/ai.ts`. A failed request is given back to the student's daily allowance. The default model, Claude Opus 5.6, needs 30-day data retention on the Anthropic account.
 - **Streaks and points** are in `src/lib/rules.ts`. The study day ends at midnight in Lagos.
-- **Uploads** are PDFs and images up to 15 MB, stored in the database. Members see a material once a moderator approves it.
+- **Uploads** are PDFs and images up to 15 MB, stored in the database, in the `esg` schema with everything else. Members see a material once a moderator approves it.
 - **Starter questions** in `src/db/seed-content.ts` were written for this site. They are not from real papers.
 - **Forgotten passwords:** the site sends no email. An admin makes a one-time link on the Admin page and sends it to the member.
 
