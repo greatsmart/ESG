@@ -50,6 +50,9 @@ function explain(error: unknown): AiError {
     return new AiError("The site's AI key was not accepted. Please tell an admin.");
   }
   if (error instanceof Anthropic.RateLimitError) return new AiError("The AI is busy. Try again in a minute.", 429);
+  if (error instanceof Anthropic.BadRequestError && error.message.includes("credit balance")) {
+    return new AiError("The AI is out of credit. Please tell an admin.");
+  }
   if (error instanceof Anthropic.BadRequestError) return new AiError("The AI could not read this. Try a shorter or clearer file.", 400);
   return new AiError("The AI could not be reached. Try again in a moment.");
 }
