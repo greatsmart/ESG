@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { questions, questionStats } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { isId } from "@/lib/ids";
+import { trainingOn } from "@/lib/navon-training";
 
 export const metadata: Metadata = { title: "Navon, AI tutor" };
 
@@ -20,5 +21,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
       .where(eq(questions.id, id));
     if (row) draft = `Help me understand this question.\n\n${row.q.body}\n${row.q.options.map((o, i) => `${"ABCDE"[i]}. ${o}`).join("\n")}\n\nThe answer given is ${"ABCDE"[row.q.answer]}. Why is it right, and why are the others wrong?`;
   }
-  return <TutorPage userId={user.id}><Chat key={draft} chatId={null} initial={[]} draft={draft} /></TutorPage>;
+  return <TutorPage userId={user.id}><Chat key={draft} chatId={null} initial={[]} draft={draft} training={trainingOn()} /></TutorPage>;
 }

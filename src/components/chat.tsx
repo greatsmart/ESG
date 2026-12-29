@@ -29,12 +29,13 @@ const STARTERS = [
   "I keep forgetting what I read. What should I change?",
 ];
 
-export function Chat({ chatId, initial, draft = "" }: { chatId: string | null; initial: Message[]; draft?: string }) {
+export function Chat({ chatId, initial, draft = "", training = false }: { chatId: string | null; initial: Message[]; draft?: string; training?: boolean }) {
   const router = useRouter();
   const [id, setId] = useState(chatId);
   const [messages, setMessages] = useState(initial);
   const [text, setText] = useState(draft);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
@@ -66,7 +67,7 @@ export function Chat({ chatId, initial, draft = "" }: { chatId: string | null; i
     try {
       const response = await fetch("/api/ai/tutor", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chatId: id, message, photo: sentPhoto?.split(",")[1] }),
+        body: JSON.stringify({ chatId: id, message, photo: sentPhoto?.split(",")[1], keep: training && keep }),
       });
       const newId = response.headers.get("X-Chat-Id");
       await readReply(response, (piece) => {
@@ -131,6 +132,14 @@ export function Chat({ chatId, initial, draft = "" }: { chatId: string | null; i
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(text); } }} />
           <button className="btn btn-main" disabled={busy || (!text.trim() && !photo)}>Send</button>
         </div>
+        {training && (
+          <div className="mt-2 text-sm">
+            <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={keep} onChange={(e) => setKeep(e.target.checked)} />Help train Navon with my new messages in this chat</label>
+            <details className="ml-6"><summary className="cursor-pointer underline">What this means</summary>
+              <p>This is your choice, and Navon works the same without it. If you are under 18, ask a parent or guardian first. We keep the questions you type and Navon’s answers for up to a year, with those of our owner’s other projects, to train and improve Navon. We never keep photos or your name. A code stands in for your account. Leave out names, phone numbers and addresses. Deleting your account deletes these too, but a copy already used for training can’t be taken back.</p>
+            </details>
+          </div>
+        )}
       </form>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   checkPassword, currentUser, endSession, hashPassword, requireUser, secretsMatch, sha256, startSession,
 } from "@/lib/auth";
 import { STUDENT_TRACKS, SUBJECTS } from "@/lib/constants";
+import { forgetPerson } from "@/lib/navon-training";
 import { today } from "@/lib/dates";
 import { allow } from "@/lib/limits";
 
@@ -126,5 +127,6 @@ export async function deleteAccount(_: FormState, data: FormData): Promise<FormS
   if (!(await checkPassword(String(data.get("password") ?? ""), user.passwordHash))) return { error: "The password is not correct." };
   await endSession();
   await (await getDb()).delete(users).where(eq(users.id, user.id));
+  await forgetPerson(user.id);
   redirect("/");
 }

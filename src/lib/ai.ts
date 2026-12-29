@@ -79,7 +79,7 @@ type Line = { text: string } | { error: string } | { done: true };
 /** Streams a reply as one JSON object per line, and saves the full text at the end. */
 async function streamReply(
   user: User,
-  options: { system: string; messages: Turn[]; onDone: (text: string) => Promise<void> },
+  options: { system: string; messages: Turn[]; onDone: (text: string, model: string) => Promise<void> },
 ) {
   const refund = await spend(user.id);
   const encoder = new TextEncoder();
@@ -109,7 +109,7 @@ async function streamReply(
         const final = await stream.finalMessage();
         if (final.stop_reason === "refusal") throw new AiError("The AI could not help with this one. Try asking it another way.");
         if (!full.trim()) throw new AiError("The AI sent an empty reply. Try again.");
-        await options.onDone(full);
+        await options.onDone(full, final.model);
         send({ done: true });
       } catch (error) {
         if (!full) await refund();
@@ -125,7 +125,7 @@ async function streamReply(
   });
 }
 
-export const tutorReply = (user: User, messages: Turn[], onDone: (text: string) => Promise<void>) =>
+export const tutorReply = (user: User, messages: Turn[], onDone: (text: string, model: string) => Promise<void>) =>
   streamReply(user, { system: `${TUTOR}\n${about(user)}`, messages, onDone });
 
 export const summarise = (user: User, content: Content, onDone: (text: string) => Promise<void>) =>

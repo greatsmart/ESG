@@ -24,6 +24,7 @@ To change a setting, copy `.env.example` to `.env.local` and edit it there.
 | --- | --- |
 | `DATABASE_URL` | The connection string. Required. |
 | `ANTHROPIC_API_KEY` | Turns on every AI feature. |
+| `NAVON_LOG_TEXT`, `NAVON_COLLECT_URL`, `NAVON_COLLECT_KEY` | Together, let students offer a Navon chat for training. It stays off until a student ticks it. |
 | `ADMIN_SETUP_CODE` | A secret of at least 12 characters that makes you the admin. |
 | `NEXT_PUBLIC_SITE_URL` | The site's address, used in password reset links. |
 | `UPLOAD_LIMIT_MB` | Optional. Total space for uploaded files, 200 MB unless changed. |

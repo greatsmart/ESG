@@ -6,6 +6,7 @@ import { hasRoomFor, saveFile, sniff } from "@/lib/files";
 import { fail, signedPost, text } from "@/lib/http";
 import { isId } from "@/lib/ids";
 import { allow } from "@/lib/limits";
+import { saveExchange } from "@/lib/navon-training";
 
 export const maxDuration = 300;
 const HISTORY = 30;
@@ -56,8 +57,10 @@ export const POST = signedPost(async (user, body) => {
     });
   }
   try {
-    const response = await tutorReply(user, messages, async (full) => {
+    const response = await tutorReply(user, messages, async (full, model) => {
       await db.insert(chatMessages).values({ chatId: id, role: "assistant", body: full });
+      // Only the words, never the photo, and only when the student switched it on for this chat.
+      if (body.keep === true && message) await saveExchange(user.id, message, full, model);
     });
     response.headers.set("X-Chat-Id", id);
     return response;

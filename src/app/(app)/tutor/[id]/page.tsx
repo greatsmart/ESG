@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { chatMessages, chats } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { isId } from "@/lib/ids";
+import { trainingOn } from "@/lib/navon-training";
 
 export const metadata: Metadata = { title: "Navon, AI tutor" };
 
@@ -19,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const list = await db.select().from(chatMessages).where(eq(chatMessages.chatId, id)).orderBy(asc(chatMessages.createdAt));
   return (
     <TutorPage userId={user.id} current={id}>
-      <Chat key={id} chatId={id} initial={list.map((m) => ({ role: m.role, body: m.body, image: m.imageId && `/api/files/${m.imageId}` }))} />
+      <Chat key={id} chatId={id} training={trainingOn()} initial={list.map((m) => ({ role: m.role, body: m.body, image: m.imageId && `/api/files/${m.imageId}` }))} />
     </TutorPage>
   );
 }
