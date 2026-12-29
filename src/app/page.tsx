@@ -27,7 +27,7 @@ export default async function Landing() {
               <span className="block">You’re not cooked.</span> <span className="block">You’ve got us.</span>
             </h1>
             <p className="mt-6 max-w-[40ch] text-xl">
-              Past questions, daily practice, an AI tutor and a whole group of students who actually reply. All free.
+              Past questions, daily practice, Navon the AI tutor and a whole group of students who actually reply. All free.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href={user ? "/home" : "/signup"} className="btn btn-main">{user ? "Keep studying" : "Start my streak"}</Link>
@@ -48,7 +48,7 @@ export default async function Landing() {
                 <div className="mt-2 flex gap-1.5" aria-hidden>{[1, 1, 0, 1, 1].map((right, i) => <span key={i} className={`size-9 rounded-lg ${right ? "bg-foil" : "bg-white/30"}`} />)}</div>
               </div>
             </Tile>
-            <Tile className="bg-white md:col-span-3" title="Snap it. Ask it. Get it." text="Send the AI tutor a photo of the question. It takes you through the steps until it clicks.">
+            <Tile className="bg-white md:col-span-3" title="Snap it. Ask it. Get it." text="Send Navon, our AI tutor, a photo of the question. It takes you through the steps until it clicks.">
               <div className="space-y-2">
                 <p className="ml-auto w-fit rounded-2xl rounded-br-sm bg-biro px-4 py-2.5 text-white">explain moles like I’m 12</p>
                 <p className="w-fit max-w-[34ch] rounded-2xl rounded-bl-sm bg-mist px-4 py-2.5">A dozen eggs is 12 eggs. A mole works the same way, just with a much bigger number. Ready to try one?</p>

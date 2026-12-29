@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ k
         <SubjectField first={user.subjects} />
         <label className="block"><span className="label">Title</span><input className="field" name="title" required minLength={8} maxLength={140} placeholder="Such as Why is the discriminant negative here?" /></label>
         <label className="block"><span className="label">Details</span><textarea className="field" name="body" rows={8} required minLength={10} maxLength={8000} placeholder="Write the full question, then what you have tried" /><span className="hint">For mathematics, put it between dollar signs: $x^2 + 3x$</span></label>
-        {aiReady() && <label className="flex items-center gap-2.5"><input type="checkbox" name="askAi" className="size-5 accent-navy" defaultChecked />If it is a question, get an AI answer while I wait for members</label>}
+        {aiReady() && <label className="flex items-center gap-2.5"><input type="checkbox" name="askAi" className="size-5 accent-navy" defaultChecked />If it is a question, get an answer from Navon, our AI, while I wait for members</label>}
         <Submit busy="Posting">Post</Submit>
       </ActionForm>
     </div>

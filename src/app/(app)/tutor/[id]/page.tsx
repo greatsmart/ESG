@@ -8,7 +8,7 @@ import { chatMessages, chats } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { isId } from "@/lib/ids";
 
-export const metadata: Metadata = { title: "AI tutor" };
+export const metadata: Metadata = { title: "Navon, AI tutor" };
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();

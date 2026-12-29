@@ -11,7 +11,7 @@ export const maxDuration = 300;
 const HISTORY = 30;
 
 export const POST = signedPost(async (user, body) => {
-  if (!aiReady()) return fail("The AI tutor is not switched on for this site yet.", 503);
+  if (!aiReady()) return fail("Navon is not switched on for this site yet.", 503);
   const message = text(body.message, 6000);
   const db = await getDb();
 

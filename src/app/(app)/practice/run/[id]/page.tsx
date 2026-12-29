@@ -78,7 +78,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 ))}
               </ul>
               <div className="mt-4"><Md>{q.explanation}</Md></div>
-              <Link className="link mt-3 inline-block" href={`/tutor?question=${q.id}`}>Ask the tutor about this</Link>
+              <Link className="link mt-3 inline-block" href={`/tutor?question=${q.id}`}>Ask Navon about this</Link>
             </li>
           );
         })}

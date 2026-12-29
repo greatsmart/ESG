@@ -1,6 +1,6 @@
 # The Exploits Study Group
 
-The website for the ESG community: a shared library of past questions, practice sets, a question board, flashcards, study plans and an AI tutor.
+The website for the ESG community: a shared library of past questions, practice sets, a question board, flashcards, study plans and Navon, an AI tutor.
 
 ## Run it on your computer
 
@@ -36,7 +36,7 @@ Give preview deployments their own database, because every Vercel build applies 
 
 ## How it works
 
-- **AI** lives in `src/lib/ai.ts`. A failed request is given back to the student's daily allowance. The default model, Claude Opus 5.6, needs 30-day data retention on the Anthropic account.
+- **Navon**, the AI tutor, and every other AI feature live in `src/lib/ai.ts`. A failed request is given back to the student's daily allowance. The default model, Claude Opus 5.6, needs 30-day data retention on the Anthropic account.
 - **Streaks and points** are in `src/lib/rules.ts`. The study day ends at midnight in Lagos.
 - **Uploads** are PDFs and images up to 15 MB, stored in the database, in the `esg` schema with everything else. Members see a material once a moderator approves it.
 - **Starter questions** in `src/db/seed-content.ts` were written for this site. They are not from real papers.

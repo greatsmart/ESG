@@ -100,7 +100,7 @@ export function Chat({ chatId, initial, draft = "" }: { chatId: string | null; i
       <div className="flex-1 space-y-6">
         {!messages.length && (
           <div>
-            <p className="text-lg">Ask about anything you are studying, or send a photo of a question.</p>
+            <p className="text-lg">Hi, I’m Navon. Ask me about anything you are studying, or send a photo of a question.</p>
             <ul className="mt-4 flex flex-wrap gap-2">{STARTERS.map((s) => <li key={s}><button className="btn btn-line text-left font-normal!" onClick={() => send(s)}>{s}</button></li>)}</ul>
           </div>
         )}

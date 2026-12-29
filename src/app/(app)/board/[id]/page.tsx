@@ -52,7 +52,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="panel mt-5"><Md>{post.body}</Md></div>
         <div className="mt-4 flex flex-wrap items-start gap-4">
           <Vote type="post" id={post.id} count={post.votes} voted={voted.has(post.id)} mine={own} word={post.kind === "suggestion" ? "Support" : "Useful"} />
-          {canAskAi && <AiButton auto={ai === "1" && own} url="/api/ai/answer" body={{ postId: post.id }} label="Get an AI answer" busy="Working on an answer" />}
+          {canAskAi && <AiButton auto={ai === "1" && own} url="/api/ai/answer" body={{ postId: post.id }} label="Ask Navon for an answer" busy="Working on an answer" />}
           {tools("post", post)}
         </div>
       </article>
@@ -63,7 +63,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             const accepted = reply.id === post.acceptedReplyId;
             return (
               <li key={reply.id} className={`panel ${accepted ? "border-2 border-pass" : ""} ${reply.hidden ? "opacity-60" : ""}`}>
-                <p className="mb-2.5 flex flex-wrap items-center gap-2"><strong className="text-navy">{reply.isAi ? "AI answer" : author ?? "Former member"}</strong><span className="hint">{ago(reply.createdAt)}</span>{accepted && <span className="tag bg-passbg text-pass">Answer</span>}{reply.hidden && <span className="tag">Hidden</span>}</p>
+                <p className="mb-2.5 flex flex-wrap items-center gap-2"><strong className="text-navy">{reply.isAi ? "Navon, AI answer" : author ?? "Former member"}</strong><span className="hint">{ago(reply.createdAt)}</span>{accepted && <span className="tag bg-passbg text-pass">Answer</span>}{reply.hidden && <span className="tag">Hidden</span>}</p>
                 <Md>{reply.body}</Md>
                 {reply.isAi && <p className="hint mt-3">Written by AI, which can be wrong. Members can correct it below.</p>}
                 <div className="mt-4 flex flex-wrap items-start gap-4">

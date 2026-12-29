@@ -2,7 +2,7 @@
   "name": "esg",
   "version": "1.0.0",
   "private": true,
-  "description": "The Exploits Study Group: past questions, practice, discussion and an AI tutor",
+  "description": "The Exploits Study Group: past questions, practice, discussion and Navon the AI tutor",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

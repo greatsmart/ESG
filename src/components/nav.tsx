@@ -13,7 +13,7 @@ const LINKS = [
   ["/practice", "Practice", ClipboardList],
   ["/library", "Library", BookOpen],
   ["/board", "Board", MessageCircleQuestion],
-  ["/tutor", "AI tutor", Sparkles],
+  ["/tutor", "Navon", Sparkles],
   ["/flashcards", "Flashcards", Layers],
   ["/plan", "Study plan", CalendarCheck],
   ["/leaderboard", "Leaderboard", Trophy],
