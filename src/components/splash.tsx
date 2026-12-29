@@ -31,32 +31,26 @@ function Branches({ prefix }: { prefix: string }) {
   ));
 }
 
-/** Runs before the page is drawn: the opening plays once per visit, not on every page load. */
-const ONCE = `try{sessionStorage.esgOpened?document.documentElement.dataset.opened="":sessionStorage.esgOpened=1}catch(e){}`;
-
-/** Covers the site as it opens while the crest builds itself, then lifts away. CSS alone runs it, so it always clears even if scripts fail. */
+/** Plays on every full page load. Covers the site as it opens while the crest builds itself, then lifts away. CSS alone runs it, so it always clears even if scripts fail. */
 export function Splash() {
   preload(CREST, { as: "image", fetchPriority: "high" });
   return (
-    <>
-      <script dangerouslySetInnerHTML={{ __html: ONCE }} />
-      <div className="splash" aria-hidden="true">
-        <div className="splash-disc">
-          <svg viewBox="0 0 1400 1198">
-            <Branches prefix="splash" />
-            <path className="splash-field" d={SHIELD} />
-            <path className="splash-line" pathLength="1" d={SHIELD} />
-            {PARTS.map(({ id, cut, at: start }) => (
-              <g key={id} className={`splash-part splash-${id}`} style={at(start)}>
-                <clipPath id={`splash-${id}`}><path d={cut} /></clipPath>
-                <g clipPath={`url(#splash-${id})`}><Picture /></g>
-              </g>
-            ))}
-            <g className="splash-whole"><Picture /></g>
-          </svg>
-        </div>
+    <div className="splash" aria-hidden="true">
+      <div className="splash-disc">
+        <svg viewBox="0 0 1400 1198">
+          <Branches prefix="splash" />
+          <path className="splash-field" d={SHIELD} />
+          <path className="splash-line" pathLength="1" d={SHIELD} />
+          {PARTS.map(({ id, cut, at: start }) => (
+            <g key={id} className={`splash-part splash-${id}`} style={at(start)}>
+              <clipPath id={`splash-${id}`}><path d={cut} /></clipPath>
+              <g clipPath={`url(#splash-${id})`}><Picture /></g>
+            </g>
+          ))}
+          <g className="splash-whole"><Picture /></g>
+        </svg>
       </div>
-    </>
+    </div>
   );
 }
 
