@@ -8,6 +8,7 @@ import { getDb } from "@/db";
 import { counters, materials, replies, reports, users } from "@/db/schema";
 import { aiReady } from "@/lib/ai";
 import { requireStaff } from "@/lib/auth";
+import { growth } from "@/lib/growth";
 import { ago, addDays, showDate, today } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -18,13 +19,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
   const db = await getDb();
   const admin = me.role === "admin";
-  const [pending, open, [all], [active], [ai], members] = await Promise.all([
+  const [pending, open, [all], [active], [ai], members, grown] = await Promise.all([
     db.select({ m: materials, by: users.name }).from(materials).leftJoin(users, eq(users.id, materials.uploaderId)).where(eq(materials.status, "pending")).orderBy(asc(materials.createdAt)).limit(50),
     db.select({ r: reports, by: users.name }).from(reports).leftJoin(users, eq(users.id, reports.reporterId)).where(eq(reports.resolved, false)).orderBy(asc(reports.createdAt)).limit(50),
     db.select({ n: count() }).from(users),
     db.select({ n: count() }).from(users).where(gte(users.lastStudyDay, addDays(today(), -6))),
     db.select({ n: counters.count }).from(counters).where(eq(counters.key, `ai:site:${today()}`)),
     admin ? db.select().from(users).where(q ? or(ilike(users.name, like), ilike(users.email, like)) : undefined).orderBy(desc(users.createdAt)).limit(25) : [],
+    growth(),
   ]);
   const replyIds = open.filter((o) => o.r.targetType === "reply").map((o) => o.r.targetId);
   const parents = new Map(replyIds.length ? (await db.select({ id: replies.id, postId: replies.postId }).from(replies).where(inArray(replies.id, replyIds))).map((r) => [r.id, r.postId]) : []);
@@ -34,6 +36,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     <div className="space-y-12">
       <PageHead title="Admin" />
       <dl className="grid grid-cols-3 gap-4 border-y border-line py-5">{facts.map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt className="hint">{k}</dt><dd className="font-display text-2xl text-navy">{v}</dd></div>)}</dl>
+      <section><h2>Growth</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-line py-5 sm:grid-cols-4">{[
+          ["Joined in the last 7 days", grown.joined],
+          ["Of those, invited by a friend", grown.invited],
+          ["Still studying a week after joining", grown.old ? `${Math.round((100 * grown.kept) / grown.old)}%` : "Too early"],
+          ["Members with reminders on", grown.reminded],
+        ].map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="hint">{k}</dt><dd className="font-display text-2xl text-navy">{v}</dd></div>)}</dl>
+        <p className="hint mt-2">The week-after figure covers people who joined 7 to 60 days ago.</p>
+      </section>
       <section><h2>Uploads to check</h2>
         <ul className="rows mt-3 border-y border-line">
           {pending.map(({ m, by }) => <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span><Link className="link" href={`/library/${m.id}`}>{m.title}</Link><span className="hint block">{m.subject}, from {by ?? "a former member"}, {ago(m.createdAt)}</span></span>

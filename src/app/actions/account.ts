@@ -14,7 +14,10 @@ import {
 import { STUDENT_TRACKS, SUBJECTS } from "@/lib/constants";
 import { forgetPerson } from "@/lib/navon-training";
 import { today } from "@/lib/dates";
+import { inviterFor } from "@/lib/invites";
 import { allow } from "@/lib/limits";
+import { keepVisitorDaily } from "@/lib/study";
+import { readPlayed } from "@/lib/visitor";
 
 const password = z.string().min(8, "Use at least 8 characters for the password.").max(200);
 const profile = z.object({
@@ -40,10 +43,14 @@ export async function signUp(_: FormState, data: FormData): Promise<FormState> {
   if (!(await allow(`signup:${await visitor()}`, 20, 3600))) return { error: "Too many new accounts from this connection. Try again in an hour." };
   const { password: plain, ...values } = parsed.data;
   const db = await getDb();
-  const [user] = await db.insert(users).values({ ...values, passwordHash: await hashPassword(plain) })
+  const inviter = await inviterFor(data.get("invite"));
+  const [user] = await db.insert(users).values({ ...values, invitedBy: inviter?.id, passwordHash: await hashPassword(plain) })
     .onConflictDoNothing().returning({ id: users.id });
   if (!user) return { error: "This email already has an account. Sign in instead." };
   await startSession(user.id);
+  const played = readPlayed(data.get("played"), today());
+  // The account exists by now, so a problem here must not look like a failed sign-up.
+  if (played) await keepVisitorDaily(db, user.id, played).catch((error) => console.error("Daily five not kept", error));
   redirect("/home");
 }
 

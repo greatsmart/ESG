@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
@@ -8,13 +9,15 @@ import { TryOne } from "@/components/try-one";
 import { currentUser } from "@/lib/auth";
 import { SITE } from "@/lib/constants";
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default async function Landing() {
   const user = await currentUser();
   const join = <Link href={user ? "/home" : "/signup"} className="btn btn-navy whitespace-nowrap">{user ? "Keep studying" : "Join free"}</Link>;
   return (
     <>
       <div className="bg-foil text-deep">
-        <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
+        <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-4 sm:gap-4 sm:px-5">
           <Brand />
           <nav className="flex items-center gap-2 sm:gap-4">
             {!user && <Link href="/login" className="whitespace-nowrap px-2 py-2.5 font-bold hover:underline">Sign in</Link>}
@@ -105,6 +108,10 @@ export default async function Landing() {
       </main>
       <footer className="bg-deep text-white/80">
         <div className="mx-auto max-w-6xl px-5 py-8 text-[0.95rem]">
+          <nav aria-label="More" className="mb-5 flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="/daily" className="py-1.5 text-white underline underline-offset-4">Today’s five questions</Link>
+            <Link href="/questions" className="py-1.5 text-white underline underline-offset-4">Practice questions by subject</Link>
+          </nav>
           The Exploits Study Group is an independent student community and is not connected to any examination body.
         </div>
       </footer>

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { seedQuizzes } from "@/db/seed-content";
 import { SUBJECTS } from "@/lib/constants";
 import { addDays, daysBetween, today, weekStart } from "@/lib/dates";
+import { isPushAddress, reminderFor } from "@/lib/reminder";
 import { levelFor, liveStreak, nextReview, pickDaily, studyOn } from "@/lib/rules";
+import { readPlayed, readScore } from "@/lib/visitor";
 
 const fresh = { streak: 0, bestStreak: 0, studyDays: 0, restDays: 1, lastStudyDay: null as string | null };
 
@@ -46,6 +48,44 @@ it("picks the same daily questions whatever order the pool comes in", () => {
   const a = pickDaily(pool, "2026-12-28", 5);
   expect(pickDaily([...pool].reverse(), "2026-12-28", 5)).toEqual(a);
   expect(pickDaily(pool, "2026-12-29", 5)).not.toEqual(a);
+});
+
+it("goes through the whole bank before a daily question comes back", () => {
+  const pool = Array.from({ length: 40 }, (_, i) => ({ id: `q${i}` }));
+  // 40 questions are 8 days of five. This is the first day of a round.
+  const first = addDays("1970-01-01", 8 * 2600);
+  const seen = Array.from({ length: 8 }, (_, i) => pickDaily(pool, addDays(first, i), 5)).flat().map((q) => q.id);
+  expect(new Set(seen).size).toBe(40);
+});
+
+describe("reminder", () => {
+  const day = "2026-12-30";
+  it("says a streak ends only when no rest day is left", () => {
+    expect(reminderFor({ streak: 6, restDays: 0, lastStudyDay: "2026-12-29" }, day).title).toBe("Your streak of 6 days ends at midnight");
+    expect(reminderFor({ streak: 6, restDays: 1, lastStudyDay: "2026-12-28" }, day).title).toContain("ends at midnight");
+    expect(reminderFor({ streak: 6, restDays: 1, lastStudyDay: "2026-12-29" }, day).title).toBe("Today’s five are ready");
+  });
+  it("does not mention a streak that is gone", () => {
+    expect(reminderFor({ streak: 6, restDays: 0, lastStudyDay: "2026-12-20" }, day).body).toContain("Start a new streak");
+    expect(reminderFor({ streak: 0, restDays: 1, lastStudyDay: null }, day).body).toContain("Start a new streak");
+  });
+  it("sends only to real push services", () => {
+    expect(isPushAddress("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);
+    expect(isPushAddress("https://web.push.apple.com/abc")).toBe(true);
+    for (const bad of ["http://fcm.googleapis.com/a", "https://fcm.googleapis.com.evil.com/a", "https://localhost/a", "https://fcm.googleapis.com:8443/a", "nonsense"]) expect(isPushAddress(bad)).toBe(false);
+  });
+});
+
+describe("visitor's daily five", () => {
+  it("keeps answers from today only", () => {
+    const raw = JSON.stringify({ day: "2026-12-30", answers: [1, 0, 9, "x", 3], right: [] });
+    expect(readPlayed(raw, "2026-12-30")).toEqual([1, 0, null, null, 3]);
+    expect(readPlayed(raw, "2026-12-31")).toBeNull();
+    for (const bad of ["", "{", "null", null, JSON.stringify({ day: "2026-12-30", answers: [] })]) expect(readPlayed(bad, "2026-12-30")).toBeNull();
+  });
+  it("reads a shared score", () => {
+    expect([readScore("4"), readScore("0"), readScore("6"), readScore("<b>"), readScore(undefined)]).toEqual([4, 0, null, null, null]);
+  });
 });
 
 it("keeps the calendar in Lagos time", () => {

@@ -4,7 +4,7 @@ type StreakState = {
   streak: number; bestStreak: number; studyDays: number; restDays: number; lastStudyDay: string | null;
 };
 
-const MAX_REST_DAYS = 2;
+export const MAX_REST_DAYS = 2;
 
 /**
  * Counts a study day. Rest days cover missed days, so one bad day does not
@@ -47,7 +47,10 @@ export function nextReview(box: number, remembered: boolean, day: string) {
   return { box: next, dueOn: next === 0 ? day : addDays(day, GAPS[next - 1]!) };
 }
 
-/** Picks the same questions for everyone on a given day. */
+/**
+ * Picks the same questions for everyone on a given day. The bank is dealt like a pack of cards:
+ * no question comes back until the pack is finished, and then it is shuffled again.
+ */
 export function pickDaily<T extends { id: string }>(pool: T[], day: string, count: number): T[] {
   const hash = (text: string) => {
     let h = 2166136261;
@@ -56,10 +59,14 @@ export function pickDaily<T extends { id: string }>(pool: T[], day: string, coun
     h = Math.imul(h, 2246822507);
     return (h ^ (h >>> 13)) >>> 0;
   };
+  const deals = Math.max(1, Math.floor(pool.length / count));
+  const dayNumber = daysBetween("1970-01-01", day);
+  const round = Math.floor(dayNumber / deals);
+  const start = (dayNumber % deals) * count;
   return pool
-    .map((q) => ({ q, order: hash(`${day}:${q.id}`) }))
+    .map((q) => ({ q, order: hash(`${round}:${q.id}`) }))
     .sort((a, b) => a.order - b.order || a.q.id.localeCompare(b.q.id))
-    .slice(0, count)
+    .slice(start, start + count)
     .map(({ q }) => q);
 }
 

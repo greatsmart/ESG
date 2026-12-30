@@ -35,6 +35,14 @@ To change a setting, copy `.env.example` to `.env.local` and edit it there.
 
 Give preview deployments their own database, because every Vercel build applies migrations to the `DATABASE_URL` it is given.
 
+## Bringing people in and back
+
+- **`/daily`** lets anybody play today's five without an account. Signing up keeps the score as the first study day. Shared scores link here.
+- **`/questions`** shows half of each starter set with worked answers, so search engines can find them. The sitemap lists every public page.
+- **Invites:** each member has a link. Once the friend finishes a study day, both get a rest day and the member gets 50 points, for up to five friends a week.
+- **Reminders** go out between 6 and 7 in the evening, Lagos time, to members who turned them on and have not studied that day. They stop after two weeks away. The signing keys are made on first use and kept in the `settings` table; deleting them cuts off every phone. Vercel runs `/api/remind` from `vercel.json`. Set `CRON_SECRET` to let only Vercel call it.
+- **Growth figures** are on the Admin page.
+
 ## How it works
 
 - **Navon**, the AI tutor, and every other AI feature live in `src/lib/ai.ts`. A failed request is given back to the student's daily allowance. The default model, Claude Opus 5.6, needs 30-day data retention on the Anthropic account.

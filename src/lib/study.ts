@@ -1,11 +1,11 @@
 import "server-only";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, like, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   attempts, badges, questions, questionStats, quizzes, users, xpEvents, type Attempt,
 } from "@/db/schema";
-import { today } from "./dates";
-import { pickDaily, studyOn } from "./rules";
+import { today, weekStart } from "./dates";
+import { MAX_REST_DAYS, pickDaily, studyOn } from "./rules";
 
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export const DAILY_COUNT = 5;
@@ -34,12 +34,39 @@ export async function markStudied(tx: Tx, userId: string) {
     .where(eq(users.id, userId));
   if (streak >= 7) await giveBadge(tx, userId, "streak_7");
   if (streak >= 30) await giveBadge(tx, userId, "streak_30");
+  if (studyDays === 1 && user.invitedBy) await thankInviter(tx, user.invitedBy, userId);
+}
+
+const INVITES_REWARDED_A_WEEK = 5;
+
+/** Once an invited friend has really studied, both of them get a rest day and the inviter gets points. */
+async function thankInviter(tx: Tx, inviterId: string, friendId: string) {
+  const [thisWeek] = await tx.select({ n: sql<number>`count(*)::int` }).from(xpEvents)
+    .where(and(eq(xpEvents.userId, inviterId), like(xpEvents.key, "invite:%"), gte(xpEvents.day, weekStart(today()))));
+  const paid = thisWeek!.n < INVITES_REWARDED_A_WEEK && await award(tx, inviterId, `invite:${friendId}`, 50);
+  await tx.update(users).set({ restDays: sql`least(${users.restDays} + 1, ${MAX_REST_DAYS})` })
+    .where(inArray(users.id, paid ? [inviterId, friendId] : [friendId]));
 }
 
 export async function dailyQuestions(db: Db, day = today()) {
   const pool = await db.select({ id: questions.id }).from(questions)
     .innerJoin(quizzes, eq(quizzes.id, questions.quizId)).where(eq(quizzes.source, "esg"));
   return pickDaily(pool, day, DAILY_COUNT).map((q) => q.id);
+}
+
+/** Records the daily five someone played before they had an account, so it counts as their first study day. */
+export async function keepVisitorDaily(db: Db, userId: string, answers: (number | null)[]) {
+  const day = today();
+  const questionIds = await dailyQuestions(db, day);
+  const [attempt] = await db.insert(attempts).values({
+    userId, title: "Daily five", subject: "Mixed subjects", kind: "daily",
+    questionIds, answers: questionIds.map(() => null), day,
+  }).onConflictDoNothing().returning({ id: attempts.id });
+  if (!attempt) return;
+  for (const i of questionIds.keys()) {
+    if (answers[i] != null) await answerOne(db, userId, attempt.id, i, answers[i]);
+  }
+  await finishAttempt(db, userId, attempt.id);
 }
 
 /** Loads questions in the order of the ids given. */

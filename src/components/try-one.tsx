@@ -59,7 +59,7 @@ export function TryOne() {
           <div className="mt-4">
             <p><strong>{picked === sample.answer ? "Correct. Easy." : `Not quite. It’s ${sample.options[sample.answer]}.`}</strong> {sample.why}</p>
             {last
-              ? <Link href="/signup" className="btn btn-main mt-4">Keep my streak going</Link>
+              ? <Link href="/daily" className="btn btn-main mt-4">Play today’s five</Link>
               : <button className="btn btn-main mt-4" onClick={() => { setAt(at + 1); setPicked(null); }}>Next question</button>}
           </div>
         )}

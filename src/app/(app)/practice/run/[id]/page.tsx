@@ -11,6 +11,7 @@ import { attempts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/dates";
 import { isId } from "@/lib/ids";
+import { inviteCode } from "@/lib/invites";
 import { liveStreak } from "@/lib/rules";
 import { loadQuestions } from "@/lib/study";
 
@@ -54,7 +55,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <Squares marks={marks} className="mt-4" />
           <p className="mt-2 text-lg text-white/90">{attempt.title}. {share === 1 ? "Clean sheet. Nobody can tell you anything today." : share >= 0.7 ? "That was strong. Now fix the ones you missed." : share >= 0.4 ? "Decent start. The reasons below show what to fix." : "Rough one. It happens. Read the reasons, then run it back in a few days."}</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <ShareScore title={attempt.title} score={score} marks={marks} daily={attempt.kind === "daily"} />
+            <ShareScore title={attempt.title} score={score} marks={marks} daily={attempt.kind === "daily"} code={await inviteCode(user)} />
             <Link href="/practice" className="btn border-2 border-white/50 hover:border-white">Choose another set</Link>
             <Link href="/home" className="btn border-2 border-white/50 hover:border-white">Go home</Link>
           </div>

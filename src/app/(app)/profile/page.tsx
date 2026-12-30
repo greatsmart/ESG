@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import { changePassword, deleteAccount, saveProfile } from "@/app/actions/account";
 import { ActionForm, Submit } from "@/components/form";
 import { ProfileFields } from "@/components/profile-fields";
+import { Reminders } from "@/components/reminders";
 import { getDb } from "@/db";
 import { badges } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { BADGES } from "@/lib/constants";
 import { today } from "@/lib/dates";
+import { publicKey } from "@/lib/push";
 import { levelFor, liveStreak } from "@/lib/rules";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -38,6 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           <Submit>Save changes</Submit>
         </ActionForm>
       </section>
+      <Reminders publicKey={await publicKey()} always />
       <section className="max-w-md">
         <h2 className="mb-4">Change password</h2>
         <ActionForm action={changePassword}>

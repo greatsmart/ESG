@@ -2,12 +2,16 @@ import { and, asc, count, desc, eq, isNotNull, lte, or } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { startDaily, startMistakes } from "@/app/actions/study";
+import { InviteCard } from "@/components/invite-card";
 import { Laurel } from "@/components/laurel";
+import { Reminders } from "@/components/reminders";
 import { SolvauraCard } from "@/components/solvaura-ad";
 import { getDb } from "@/db";
 import { attempts, cardReviews, cards, decks, plans, posts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { ago, daysBetween, today } from "@/lib/dates";
+import { inviteCode, invitedCount } from "@/lib/invites";
+import { publicKey } from "@/lib/push";
 import { weakTopics } from "@/lib/queries";
 import { levelFor, liveStreak } from "@/lib/rules";
 import { DAILY_COUNT } from "@/lib/study";
@@ -18,7 +22,7 @@ export default async function Page() {
   const user = await requireUser();
   const db = await getDb();
   const day = today();
-  const [[daily], [due], [plan], weak, open] = await Promise.all([
+  const [[daily], [due], [plan], weak, open, code, joined, pushKey] = await Promise.all([
     db.select().from(attempts).where(and(eq(attempts.userId, user.id), eq(attempts.kind, "daily"), eq(attempts.day, day))),
     db.select({ n: count() }).from(cardReviews).innerJoin(cards, eq(cards.id, cardReviews.cardId)).innerJoin(decks, eq(decks.id, cards.deckId))
       .where(and(eq(cardReviews.userId, user.id), lte(cardReviews.dueOn, day), or(eq(decks.ownerId, user.id), eq(decks.shared, true)))),
@@ -27,6 +31,7 @@ export default async function Page() {
     db.select({ id: posts.id, title: posts.title, subject: posts.subject, createdAt: posts.createdAt, n: posts.replyCount })
       .from(posts).where(and(eq(posts.hidden, false), eq(posts.kind, "question"), isNotNull(posts.authorId)))
       .orderBy(asc(posts.replyCount), desc(posts.createdAt)).limit(4),
+    inviteCode(user), invitedCount(user.id), publicKey(),
   ]);
   const streak = liveStreak(user, day);
   const studied = user.lastStudyDay === day;
@@ -43,7 +48,7 @@ export default async function Page() {
         <div>
           <h1 className="text-white">Hey, {user.name.split(" ")[0]}</h1>
           <p className="mt-2 text-lg text-white/90">
-            {studied ? "You showed up. Today’s leaf is on your laurel." : streak ? "Your streak is waiting. Five questions keep it alive." : "Five questions. Two minutes. Your first leaf."}
+            {studied ? "You showed up. Today’s leaf is on your laurel." : streak ? "Your streak is waiting. Five questions keep it alive." : user.bestStreak > 0 ? `Good to see you back. Your best run is ${user.bestStreak} ${user.bestStreak === 1 ? "day" : "days"}. Five questions start the next one.` : "Five questions. Two minutes. Your first leaf."}
             {user.restDays > 0 && streak > 0 && ` You have ${user.restDays} rest ${user.restDays === 1 ? "day" : "days"} in hand.`}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -73,6 +78,10 @@ export default async function Page() {
           </p>
         </div>
       </section>
+
+      <Reminders publicKey={pushKey} />
+
+      <InviteCard code={code} joined={joined} />
 
       <SolvauraCard />
 

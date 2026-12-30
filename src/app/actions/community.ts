@@ -3,6 +3,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import type { FormState } from "@/components/form";
 import { getDb } from "@/db";
@@ -13,6 +14,7 @@ import { isStaff, newToken, requireStaff, requireUser, sha256 } from "@/lib/auth
 import { MATERIAL_KINDS, POST_KINDS, SUBJECTS, TRACKS, type PostKind } from "@/lib/constants";
 import { isId } from "@/lib/ids";
 import { allow } from "@/lib/limits";
+import { notify } from "@/lib/push";
 import { award, giveBadge, markStudied } from "@/lib/study";
 
 const subject = z.enum(SUBJECTS as [string, ...string[]], "Choose a subject.");
@@ -43,7 +45,7 @@ export async function addReply(postId: string, _: FormState, data: FormData): Pr
   const db = await getDb();
   const added = await db.transaction(async (tx) => {
     const [post] = await tx.select().from(posts).where(and(eq(posts.id, postId), eq(posts.hidden, false)));
-    if (!post) return false;
+    if (!post) return null;
     await tx.insert(replies).values({ postId, authorId: user.id, body });
     await tx.update(posts).set({ replyCount: sql`${posts.replyCount} + 1` }).where(eq(posts.id, postId));
     // Helping someone else counts as study. Talking to yourself does not.
@@ -51,10 +53,14 @@ export async function addReply(postId: string, _: FormState, data: FormData): Pr
       await award(tx, user.id, `reply:${postId}`, 5);
       await markStudied(tx, user.id);
     }
-    return true;
+    return post;
   });
   if (!added) return { error: "This post is not available." };
   revalidatePath(`/board/${postId}`);
+  if (added.authorId && added.authorId !== user.id) {
+    const to = added.authorId;
+    after(() => notify(to, { title: `${user.name.split(" ")[0]} replied to you`, body: added.title, url: `/board/${postId}`, tag: `post-${postId}` }));
+  }
   return { ok: "Reply posted." };
 }
 

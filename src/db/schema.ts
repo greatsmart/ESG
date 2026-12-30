@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean, customType, date, index, integer, jsonb, pgSchema, primaryKey,
-  text, timestamp, uniqueIndex, uuid,
+  text, timestamp, uniqueIndex, uuid, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 /** ESG keeps to its own schema, so it can share a database with other apps. */
@@ -36,8 +36,11 @@ export const users = esg.table("users", {
   studyDays: integer("study_days").notNull().default(0),
   restDays: integer("rest_days").notNull().default(1),
   lastStudyDay: date("last_study_day"),
+  inviteCode: text("invite_code").unique(),
+  invitedBy: uuid("invited_by").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
+  remindedOn: date("reminded_on"),
   createdAt: createdAt(),
-}).enableRLS();
+}, (t) => [index("users_invited_by_idx").on(t.invitedBy)]).enableRLS();
 
 export const sessions = esg.table("sessions", {
   tokenHash: text("token_hash").primaryKey(),
@@ -243,6 +246,21 @@ export const reports = esg.table("reports", {
   reason: text("reason").notNull(),
   resolved: boolean("resolved").notNull().default(false),
   createdAt: createdAt(),
+}).enableRLS();
+
+/** One row per phone or browser that asked for reminders. */
+export const pushDevices = esg.table("push_devices", {
+  endpoint: text("endpoint").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("push_devices_user_idx").on(t.userId)]).enableRLS();
+
+/** Values the site makes for itself, such as the keys that sign reminders. */
+export const settings = esg.table("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
 }).enableRLS();
 
 export type User = typeof users.$inferSelect;
