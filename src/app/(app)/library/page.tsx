@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead } from "@/components/head";
@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       subject ? eq(materials.subject, subject) : undefined,
       track ? or(eq(materials.track, track), eq(materials.track, "all")) : undefined,
       q ? or(ilike(materials.title, like), ilike(materials.description, like), ilike(materials.subject, like), sql`${materials.year}::text = ${q}`) : undefined,
-    )).orderBy(desc(materials.createdAt)).limit(PER_PAGE + 1).offset((page - 1) * PER_PAGE),
+    )).orderBy(desc(inArray(materials.track, [user.track, "all"])), desc(materials.createdAt)).limit(PER_PAGE + 1).offset((page - 1) * PER_PAGE),
     db.select().from(materials).where(and(eq(materials.uploaderId, user.id), sql`${materials.status} <> 'approved'`)).orderBy(desc(materials.createdAt)),
   ]);
   const filtered = Boolean(q || kind || subject || track);

@@ -9,6 +9,7 @@ import { SolvauraCard } from "@/components/solvaura-ad";
 import { getDb } from "@/db";
 import { attempts, cardReviews, cards, decks, plans, posts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
+import { LEVELS, levelOf } from "@/lib/constants";
 import { ago, daysBetween, today } from "@/lib/dates";
 import { inviteCode, invitedCount } from "@/lib/invites";
 import { publicKey } from "@/lib/push";
@@ -55,7 +56,7 @@ export default async function Page() {
             {daily?.finishedAt
               ? <Link href={`/practice/run/${daily.id}`} className="btn btn-gold">Review today’s five ({daily.score}/{daily.questionIds.length})</Link>
               : <form action={startDaily}><button className="btn btn-gold">{daily ? "Finish the daily five" : `Start the daily five`}</button></form>}
-            {!daily?.finishedAt && <span className="text-white/85">{DAILY_COUNT} questions, the same ones everybody gets today</span>}
+            {!daily?.finishedAt && <span className="text-white/85">{DAILY_COUNT} questions, the same ones for everyone at {LEVELS[levelOf(user.track)].toLowerCase()} level today</span>}
           </div>
         </div>
       </section>
@@ -81,7 +82,7 @@ export default async function Page() {
 
       <Reminders publicKey={pushKey} />
 
-      <InviteCard code={code} joined={joined} />
+      <InviteCard code={code} joined={joined} level={levelOf(user.track)} />
 
       <SolvauraCard />
 

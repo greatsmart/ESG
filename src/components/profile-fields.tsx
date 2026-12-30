@@ -1,8 +1,12 @@
-import { STUDENT_TRACKS, SUBJECTS, TRACKS } from "@/lib/constants";
+"use client";
 
-export function ProfileFields({ name = "", track = "", subjects = [], examDate = "" }: {
-  name?: string; track?: string; subjects?: string[]; examDate?: string | null;
+import { useState } from "react";
+import { isUniversity, STUDENT_TRACKS, SUBJECTS, TRACKS } from "@/lib/constants";
+
+export function ProfileFields({ name = "", track = "", subjects = [], examDate = "", course = "" }: {
+  name?: string; track?: string; subjects?: string[]; examDate?: string | null; course?: string;
 }) {
+  const [chosen, setChosen] = useState(track);
   return (
     <>
       <label className="block"><span className="label">Name</span>
@@ -10,8 +14,8 @@ export function ProfileFields({ name = "", track = "", subjects = [], examDate =
         <span className="hint">Other members see this name.</span>
       </label>
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className="block"><span className="label">Preparing for</span>
-          <select className="field" name="track" required defaultValue={track}>
+        <label className="block"><span className="label">Studying for</span>
+          <select className="field" name="track" required value={chosen} onChange={(e) => setChosen(e.target.value)}>
             <option value="" disabled>Choose one</option>
             {STUDENT_TRACKS.map((t) => <option key={t} value={t}>{TRACKS[t]}</option>)}
           </select>
@@ -20,6 +24,12 @@ export function ProfileFields({ name = "", track = "", subjects = [], examDate =
           <input className="field" type="date" name="examDate" defaultValue={examDate ?? ""} />
         </label>
       </div>
+      {isUniversity(chosen) && (
+        <label className="block"><span className="label">{chosen === "university" ? "Course and level" : "Which exam"}</span>
+          <input className="field" name="course" maxLength={80} defaultValue={course} placeholder={chosen === "university" ? "Such as Accounting, 200 level" : "Such as ICAN Foundation"} />
+          <span className="hint">Optional. Navon uses it to pitch answers at your level.</span>
+        </label>
+      )}
       <fieldset>
         <legend className="label">Your subjects</legend>
         <div className="flex flex-wrap gap-2">

@@ -1,0 +1,1 @@
+ALTER TABLE "esg"."users" ADD COLUMN "course" text DEFAULT '' NOT NULL;

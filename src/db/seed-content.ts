@@ -1,18 +1,22 @@
+import type { Level } from "@/lib/constants";
+import { universityQuizzes } from "./seed-university";
+
 /**
  * The starter question bank: practice questions written for this site.
  * They are not copied from any examination body's papers.
  * Each question is [topic, question, options, index of the answer, explanation].
  */
 type SeedQuestion = [string, string, string[], number, string];
-type SeedQuiz = { slug: string; title: string; subject: string; questions: SeedQuestion[] };
+export type SeedQuiz = { slug: string; title: string; subject: string; track: Level | "all"; questions: SeedQuestion[] };
 
 const r = String.raw;
 
-export const seedQuizzes: SeedQuiz[] = [
+const schoolQuizzes: SeedQuiz[] = [
   {
     slug: "maths-core-1",
     title: "Core skills: algebra to statistics",
     subject: "Mathematics",
+    track: "school",
     questions: [
       ["Quadratic equations", r`Find the roots of $x^2 - 5x + 6 = 0$.`, ["1 and 6", "2 and 3", "-2 and -3", "-1 and 6"], 1, r`Two numbers that multiply to 6 and add to 5 are 2 and 3, so $(x-2)(x-3)=0$.`],
       ["Logarithms", r`Evaluate $\log_2 32$.`, ["4", "16", "5", "6"], 2, r`$2^5 = 32$, so $\log_2 32 = 5$.`],
@@ -28,6 +32,7 @@ export const seedQuizzes: SeedQuiz[] = [
     slug: "english-core-1",
     title: "Use of English: concord, words and meaning",
     subject: "English Language",
+    track: "school",
     questions: [
       ["Concord", "Choose the option that completes the sentence: *Neither the teacher nor the students ___ aware of the change.*", ["was", "were", "is", "has been"], 1, "With *neither... nor*, the verb agrees with the nearer subject. *Students* is plural, so *were* is correct."],
       ["Synonyms", "Choose the word nearest in meaning to *candid*.", ["frank", "secretive", "sweet", "careless"], 0, "*Candid* means open and honest, which is what *frank* means."],
@@ -43,6 +48,7 @@ export const seedQuizzes: SeedQuiz[] = [
     slug: "physics-core-1",
     title: "Motion, energy, waves and circuits",
     subject: "Physics",
+    track: "school",
     questions: [
       ["Motion", r`A car starts from rest and accelerates at $2\ \text{m/s}^2$ for 5 s. What is its final speed?`, ["2.5 m/s", "7 m/s", "10 m/s", "25 m/s"], 2, r`$v = u + at = 0 + 2 \times 5 = 10\ \text{m/s}$. The distance covered is 25 m, which is where option D comes from.`],
       ["Electricity", r`A current of 2 A flows through a $6\ \Omega$ resistor. What is the potential difference across it?`, ["12 V", "3 V", "8 V", "24 V"], 0, r`By Ohm's law, $V = IR = 2 \times 6 = 12\ \text{V}$.`],
@@ -58,6 +64,7 @@ export const seedQuizzes: SeedQuiz[] = [
     slug: "chemistry-core-1",
     title: "Atoms, moles, acids and organic basics",
     subject: "Chemistry",
+    track: "school",
     questions: [
       ["Atomic structure", r`How many neutrons are in an atom of $^{23}_{11}\text{Na}$?`, ["11", "12", "23", "34"], 1, "Neutrons = mass number − atomic number = 23 − 11 = 12."],
       ["The mole", r`How many moles are in 36 g of water? ($\text{H} = 1, \text{O} = 16$)`, ["0.5", "1", "18", "2"], 3, r`The molar mass of $\text{H}_2\text{O}$ is 18 g/mol, so $\frac{36}{18} = 2$ moles.`],
@@ -73,6 +80,7 @@ export const seedQuizzes: SeedQuiz[] = [
     slug: "biology-core-1",
     title: "Cells, inheritance and living systems",
     subject: "Biology",
+    track: "school",
     questions: [
       ["Cells", "Which organelle is the main site of aerobic respiration?", ["ribosome", "nucleus", "mitochondrion", "vacuole"], 2, "The mitochondrion releases energy from food as ATP, using oxygen."],
       ["Photosynthesis", "Which gas is given out by green plants during photosynthesis?", ["oxygen", "carbon dioxide", "nitrogen", "hydrogen"], 0, "Plants take in carbon dioxide and water and release oxygen, which comes from the splitting of water."],
@@ -88,6 +96,7 @@ export const seedQuizzes: SeedQuiz[] = [
     slug: "economics-core-1",
     title: "Demand, supply, markets and money",
     subject: "Economics",
+    track: "school",
     questions: [
       ["Basic concepts", "The value of the next best alternative that is given up is the", ["money cost", "opportunity cost", "fixed cost", "sunk cost"], 1, "Every choice under scarcity gives something up. The best thing given up is the opportunity cost."],
       ["Demand", "All else being equal, a rise in the price of a normal good leads to", ["a rise in quantity demanded", "a shift of the demand curve to the right", "no change", "a fall in quantity demanded"], 3, "A change in the good's own price moves you along the demand curve. It does not shift the curve."],
@@ -103,6 +112,7 @@ export const seedQuizzes: SeedQuiz[] = [
     slug: "government-core-1",
     title: "Constitutions, institutions and Nigeria",
     subject: "Government",
+    track: "school",
     questions: [
       ["Arms of government", "The arm of government that makes laws is the", ["executive", "judiciary", "civil service", "legislature"], 3, "The legislature makes laws, the executive carries them out and the judiciary interprets them."],
       ["Nigerian history", "Nigeria became independent in", ["1957", "1960", "1963", "1966"], 1, "Independence came on 1 October 1960. Nigeria became a republic in 1963."],
@@ -118,6 +128,7 @@ export const seedQuizzes: SeedQuiz[] = [
     slug: "study-skills-1",
     title: "Exam and study skills",
     subject: "Study Skills",
+    track: "all",
     questions: [
       ["Revision", "Which revision method usually leads to the best long-term memory?", ["reading the notes again and again", "highlighting most of the page", "testing yourself from memory", "copying out the textbook"], 2, "Recalling an answer strengthens memory more than seeing it again. This is called the testing effect."],
       ["Planning", "You have 6 hours to study one topic. Which plan usually works best?", ["six 1-hour sessions over two weeks", "one 6-hour session the night before", "two 3-hour sessions in one day", "one 6-hour session two weeks before"], 0, "Spreading sessions out gives you time to forget a little and recall again, which makes the learning last."],
@@ -130,3 +141,5 @@ export const seedQuizzes: SeedQuiz[] = [
     ],
   },
 ];
+
+export const seedQuizzes: SeedQuiz[] = [...schoolQuizzes, ...universityQuizzes];

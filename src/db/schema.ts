@@ -28,6 +28,7 @@ export const users = esg.table("users", {
   suspended: boolean("suspended").notNull().default(false),
   track: text("track").notNull(),
   subjects: jsonb("subjects").$type<string[]>().notNull().default([]),
+  course: text("course").notNull().default(""),
   examDate: date("exam_date"),
   onLeaderboard: boolean("on_leaderboard").notNull().default(true),
   xp: integer("xp").notNull().default(0),

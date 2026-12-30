@@ -15,6 +15,13 @@
       "when": 1798654079853,
       "tag": "0001_growth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798655480070,
+      "tag": "0002_course",
+      "breakpoints": true
     }
   ]
 }

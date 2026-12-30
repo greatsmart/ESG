@@ -19,8 +19,8 @@ export default async function Landing() {
       <div className="bg-foil text-deep">
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-4 sm:gap-4 sm:px-5">
           <Brand />
-          <nav className="flex items-center gap-2 sm:gap-4">
-            {!user && <Link href="/login" className="whitespace-nowrap px-2 py-2.5 font-bold hover:underline">Sign in</Link>}
+          <nav className="flex items-center gap-1 sm:gap-4">
+            {!user && <Link href="/login" className="whitespace-nowrap px-1 py-2.5 font-bold sm:px-2 hover:underline">Sign in</Link>}
             {join}
           </nav>
         </header>
@@ -30,7 +30,7 @@ export default async function Landing() {
               <span className="block">You’re not cooked.</span> <span className="block">You’ve got us.</span>
             </h1>
             <p className="mt-6 max-w-[40ch] text-xl">
-              Past questions, daily practice, Navon the AI tutor and a whole group of students who actually reply. All free.
+              For secondary school and university students: past questions, daily practice, Navon the AI tutor and a whole group who actually reply. All free.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href={user ? "/home" : "/signup"} className="btn btn-main">{user ? "Keep studying" : "Start my streak"}</Link>
@@ -45,7 +45,7 @@ export default async function Landing() {
         <section className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
           <h2 className="max-w-[16ch] text-5xl sm:text-6xl">Study like it’s a group project that works</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-6">
-            <Tile className="bg-biro text-white md:col-span-3" title="Five questions a day, the same five for everybody" text="Finish them, then send your squares to the group chat. No spoilers, just pressure.">
+            <Tile className="bg-biro text-white md:col-span-3" title="Five questions a day, the same five for everyone at your level" text="Finish them, then send your squares to the group chat. No spoilers, just pressure.">
               <div className="w-fit rounded-xl bg-white/12 p-4">
                 <p className="font-display text-xl">Daily five: 4/5</p>
                 <div className="mt-2 flex gap-1.5" aria-hidden>{[1, 1, 0, 1, 1].map((right, i) => <span key={i} className={`size-9 rounded-lg ${right ? "bg-foil" : "bg-white/30"}`} />)}</div>

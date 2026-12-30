@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         <h2 className="mb-4">Your details</h2>
         {saved && <p role="status" className="mb-4 rounded-md bg-passbg px-3.5 py-2.5 text-pass">Changes saved.</p>}
         <ActionForm action={saveProfile}>
-          <ProfileFields {...user} />
+          <ProfileFields name={user.name} track={user.track} subjects={user.subjects} examDate={user.examDate} course={user.course} />
           <label className="flex items-center gap-2.5"><input type="checkbox" name="onLeaderboard" className="size-5 accent-navy" defaultChecked={user.onLeaderboard} />Show me on the weekly table</label>
           <Submit>Save changes</Submit>
         </ActionForm>

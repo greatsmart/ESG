@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedQuizzes } from "@/db/seed-content";
-import { SUBJECTS } from "@/lib/constants";
+import { levelOf, STUDENT_TRACKS, SUBJECTS } from "@/lib/constants";
 import { addDays, daysBetween, today, weekStart } from "@/lib/dates";
 import { isPushAddress, reminderFor } from "@/lib/reminder";
 import { levelFor, liveStreak, nextReview, pickDaily, studyOn } from "@/lib/rules";
@@ -78,10 +78,10 @@ describe("reminder", () => {
 
 describe("visitor's daily five", () => {
   it("keeps answers from today only", () => {
-    const raw = JSON.stringify({ day: "2026-12-30", answers: [1, 0, 9, "x", 3], right: [] });
-    expect(readPlayed(raw, "2026-12-30")).toEqual([1, 0, null, null, 3]);
+    const raw = JSON.stringify({ day: "2026-12-30", level: "university", answers: [1, 0, 9, "x", 3], right: [] });
+    expect(readPlayed(raw, "2026-12-30")).toEqual({ level: "university", answers: [1, 0, null, null, 3] });
     expect(readPlayed(raw, "2026-12-31")).toBeNull();
-    for (const bad of ["", "{", "null", null, JSON.stringify({ day: "2026-12-30", answers: [] })]) expect(readPlayed(bad, "2026-12-30")).toBeNull();
+    for (const bad of ["", "{", "null", null, JSON.stringify({ day: "2026-12-30", level: "school", answers: [] }), JSON.stringify({ day: "2026-12-30", level: "toString", answers: [1] })]) expect(readPlayed(bad, "2026-12-30")).toBeNull();
   });
   it("reads a shared score", () => {
     expect([readScore("4"), readScore("0"), readScore("6"), readScore("<b>"), readScore(undefined)]).toEqual([4, 0, null, null, null]);
@@ -93,6 +93,15 @@ it("keeps the calendar in Lagos time", () => {
   expect(today(new Date("2026-12-28T23:01:00Z"))).toBe("2026-12-29");
   expect(weekStart("2027-01-03")).toBe("2026-12-28");
   expect(daysBetween("2026-12-28", "2027-01-04")).toBe(7);
+});
+
+it("gives every kind of student a level with enough questions", () => {
+  expect(STUDENT_TRACKS.map(levelOf)).toEqual(["school", "school", "school", "university", "university"]);
+  for (const level of ["school", "university"]) {
+    const sets = seedQuizzes.filter((quiz) => quiz.track === level);
+    expect(sets.flatMap((quiz) => quiz.questions).length).toBeGreaterThanOrEqual(50);
+  }
+  expect(new Set(seedQuizzes.map((quiz) => quiz.slug)).size).toBe(seedQuizzes.length);
 });
 
 describe("question bank", () => {

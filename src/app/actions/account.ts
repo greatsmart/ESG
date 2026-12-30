@@ -11,7 +11,7 @@ import { resetTokens, sessions, users } from "@/db/schema";
 import {
   checkPassword, currentUser, endSession, hashPassword, requireUser, secretsMatch, sha256, startSession,
 } from "@/lib/auth";
-import { STUDENT_TRACKS, SUBJECTS } from "@/lib/constants";
+import { isUniversity, STUDENT_TRACKS, SUBJECTS } from "@/lib/constants";
 import { forgetPerson } from "@/lib/navon-training";
 import { today } from "@/lib/dates";
 import { inviterFor } from "@/lib/invites";
@@ -22,8 +22,9 @@ import { readPlayed } from "@/lib/visitor";
 const password = z.string().min(8, "Use at least 8 characters for the password.").max(200);
 const profile = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(50, "Use a name of at most 50 characters."),
-  track: z.enum(STUDENT_TRACKS as [string, ...string[]], "Choose the exam you are preparing for."),
+  track: z.enum(STUDENT_TRACKS as [string, ...string[]], "Choose what you are studying for."),
   subjects: z.array(z.enum(SUBJECTS as [string, ...string[]])).max(12, "Choose at most 12 subjects."),
+  course: z.string().trim().max(80, "Keep the course under 80 characters."),
   examDate: z.union([z.literal(""), z.iso.date("Enter a full exam date.")]).transform((v) => v || null),
 });
 
@@ -31,6 +32,7 @@ const readProfile = (data: FormData) => ({
   name: data.get("name") ?? "",
   track: data.get("track") ?? "",
   subjects: data.getAll("subjects"),
+  course: isUniversity(String(data.get("track"))) ? data.get("course") ?? "" : "",
   examDate: data.get("examDate") ?? "",
 });
 
@@ -50,7 +52,7 @@ export async function signUp(_: FormState, data: FormData): Promise<FormState> {
   await startSession(user.id);
   const played = readPlayed(data.get("played"), today());
   // The account exists by now, so a problem here must not look like a failed sign-up.
-  if (played) await keepVisitorDaily(db, user.id, played).catch((error) => console.error("Daily five not kept", error));
+  if (played) await keepVisitorDaily(db, user.id, played.level, played.answers).catch((error) => console.error("Daily five not kept", error));
   redirect("/home");
 }
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { checkDaily } from "@/app/actions/daily";
+import type { Level } from "@/lib/constants";
 import { PLAYED_KEY, type Played } from "@/lib/visitor";
 import { Burst } from "./burst";
 import { Md } from "./md";
@@ -12,8 +13,8 @@ type Item = { subject: string; body: string; options: string[] };
 type Mark = { answer: number; explanation: string };
 
 /** Today's five for somebody without an account. The browser remembers the result, and signing up keeps it. */
-export function VisitorDaily({ day, questions, invite }: { day: string; questions: Item[]; invite?: string }) {
-  const [played, setPlayed] = useState<Played>({ day, answers: [], right: [] });
+export function VisitorDaily({ day, level, questions, invite }: { day: string; level: Level; questions: Item[]; invite?: string }) {
+  const [played, setPlayed] = useState<Played>({ day, level, answers: [], right: [] });
   const [mark, setMark] = useState<Mark | null>(null);
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -23,25 +24,25 @@ export function VisitorDaily({ day, questions, invite }: { day: string; question
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(PLAYED_KEY) ?? "null") as Played | null;
-      if (saved?.day !== day || !Array.isArray(saved.answers) || !Array.isArray(saved.right)) return;
+      if (saved?.day !== day || saved.level !== level || !Array.isArray(saved.answers) || !Array.isArray(saved.right)) return;
       setPlayed(saved);
       setAt(saved.answers.length);
     } catch { /* A damaged note is the same as none. */ }
-  }, [day]);
+  }, [day, level]);
 
   async function pick(choice: number) {
     if (picked !== null) return;
     setPicked(choice);
     setError("");
     try {
-      const result = await checkDaily(day, at, choice);
+      const result = await checkDaily(level, day, at, choice);
       if (!result) throw new Error();
       if ("over" in result) {
         setPicked(null);
         return setError("A new day has started. Reload the page for today’s five.");
       }
       setMark(result);
-      const next = { day, answers: [...played.answers, choice], right: [...played.right, choice === result.answer] };
+      const next = { day, level, answers: [...played.answers, choice], right: [...played.right, choice === result.answer] };
       setPlayed(next);
       try { localStorage.setItem(PLAYED_KEY, JSON.stringify(next)); } catch { /* Private browsing can refuse. */ }
     } catch {
@@ -68,7 +69,7 @@ export function VisitorDaily({ day, questions, invite }: { day: string; question
         <p className="mt-4 max-w-[46ch] text-lg text-white/90">Join free and today counts as day one of your streak. New questions come at midnight.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link className="btn btn-gold" href={`/signup${invite ? `?i=${invite}` : ""}`}>Keep my score</Link>
-          <ShareScore title="Daily five" score={score} marks={played.right} daily code={invite} plain />
+          <ShareScore title="Daily five" score={score} marks={played.right} daily code={invite} level={level} plain />
         </div>
       </section>
     );

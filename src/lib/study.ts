@@ -4,6 +4,7 @@ import type { Db } from "@/db";
 import {
   attempts, badges, questions, questionStats, quizzes, users, xpEvents, type Attempt,
 } from "@/db/schema";
+import type { Level } from "./constants";
 import { today, weekStart } from "./dates";
 import { MAX_REST_DAYS, pickDaily, studyOn } from "./rules";
 
@@ -48,16 +49,17 @@ async function thankInviter(tx: Tx, inviterId: string, friendId: string) {
     .where(inArray(users.id, paid ? [inviterId, friendId] : [friendId]));
 }
 
-export async function dailyQuestions(db: Db, day = today()) {
+/** The daily five for a level. General sets, such as study skills, are in both. */
+export async function dailyQuestions(db: Db, day: string, level: Level) {
   const pool = await db.select({ id: questions.id }).from(questions)
-    .innerJoin(quizzes, eq(quizzes.id, questions.quizId)).where(eq(quizzes.source, "esg"));
+    .innerJoin(quizzes, eq(quizzes.id, questions.quizId)).where(and(eq(quizzes.source, "esg"), inArray(quizzes.track, [level, "all"])));
   return pickDaily(pool, day, DAILY_COUNT).map((q) => q.id);
 }
 
 /** Records the daily five someone played before they had an account, so it counts as their first study day. */
-export async function keepVisitorDaily(db: Db, userId: string, answers: (number | null)[]) {
+export async function keepVisitorDaily(db: Db, userId: string, level: Level, answers: (number | null)[]) {
   const day = today();
-  const questionIds = await dailyQuestions(db, day);
+  const questionIds = await dailyQuestions(db, day, level);
   const [attempt] = await db.insert(attempts).values({
     userId, title: "Daily five", subject: "Mixed subjects", kind: "daily",
     questionIds, answers: questionIds.map(() => null), day,

@@ -9,7 +9,7 @@ import { getDb } from "@/db";
 import { attempts, questions, questionStats, quizzes } from "@/db/schema";
 import { aiReady } from "@/lib/ai";
 import { requireUser } from "@/lib/auth";
-import { SUBJECTS } from "@/lib/constants";
+import { LEVELS, levelOf, SUBJECTS } from "@/lib/constants";
 import { ago } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Practice" };
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const subject = SUBJECTS.find((s) => s === params.subject);
   const db = await getDb();
   const columns = {
-    id: quizzes.id, title: quizzes.title, subject: quizzes.subject, createdAt: quizzes.createdAt,
+    id: quizzes.id, track: quizzes.track, title: quizzes.title, subject: quizzes.subject, createdAt: quizzes.createdAt,
     total: sql<number>`count(${questions.id})::int`,
     known: sql<number>`count(*) filter (where ${questionStats.lastCorrect})::int`,
   };
@@ -37,6 +37,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   ]);
   const chosen = (s: string) => (user.subjects.includes(s) ? 0 : 1);
   bank.sort((a, b) => chosen(a.subject) - chosen(b.subject));
+  const level = levelOf(user.track);
+  const mineToo = bank.filter((q) => q.track === level || q.track === "all");
+  const others = bank.filter((q) => !mineToo.includes(q));
 
   const row = (quiz: (typeof bank)[number], own: boolean) => (
     <li key={quiz.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
@@ -64,9 +67,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <div className="space-y-10">
           {mine.length > 0 && <section><h2>Your sets</h2><ul className="rows mt-2 border-y border-line">{mine.map((q) => row(q, true))}</ul></section>}
           <section>
-            <h2>ESG question bank</h2>
+            <h2>{LEVELS[level]} question bank</h2>
             <p className="hint mt-1">Written for this site. For real past papers, open the <Link className="link" href="/library">library</Link>.</p>
-            <ul className="rows mt-2 border-y border-line">{bank.map((q) => row(q, false))}</ul>
+            <ul className="rows mt-2 border-y border-line">{mineToo.map((q) => row(q, false))}</ul>
+            {others.length > 0 && (
+              <details className="mt-4"><summary className="min-h-11 py-2 font-bold text-navy">{level === "university" ? "Refresh the basics with secondary school sets" : "Look ahead with university sets"}</summary>
+                <ul className="rows mt-2 border-y border-line">{others.map((q) => row(q, false))}</ul>
+              </details>
+            )}
           </section>
           {recent.length > 0 && (
             <section>

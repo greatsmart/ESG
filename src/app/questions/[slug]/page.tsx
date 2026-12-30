@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Md } from "@/components/md";
 import { PublicPage } from "@/components/public-page";
-import { seedQuizzes } from "@/db/seed-content";
+import { seedQuizzes, type SeedQuiz } from "@/db/seed-content";
+import { dailyLink } from "@/lib/visitor";
 
 /** Enough to be useful to a visitor, with the rest kept for members. */
 const FREE = 4;
@@ -17,12 +18,14 @@ const find = async (params: Props["params"]) => {
   return seedQuizzes.find((quiz) => quiz.slug === slug) ?? notFound();
 };
 
+const name = (quiz: SeedQuiz) => (quiz.track === "university" ? `University ${quiz.subject}` : quiz.subject);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const quiz = await find(params);
   const topics = quiz.questions.slice(0, FREE).map(([topic]) => topic.toLowerCase()).join(", ");
   return {
-    title: `${quiz.subject} practice questions and answers`,
-    description: `Free ${quiz.subject} practice questions with worked answers: ${topics}.`,
+    title: `${name(quiz)} practice questions and answers`,
+    description: `Free ${name(quiz)} practice questions with worked answers: ${topics}.`,
     alternates: { canonical: `/questions/${quiz.slug}` },
   };
 }
@@ -33,7 +36,7 @@ export default async function Page({ params }: Props) {
   return (
     <PublicPage>
       <p><Link className="underline underline-offset-4" href="/questions">All subjects</Link></p>
-      <h1 className="mt-3 text-5xl!">{quiz.subject} practice questions</h1>
+      <h1 className="mt-3 text-5xl!">{name(quiz)} practice questions</h1>
       <p className="mt-3 text-lg">{quiz.title}</p>
       <ol className="mt-8 space-y-5">
         {quiz.questions.slice(0, FREE).map(([topic, body, options, answer, explanation], i) => (
@@ -53,7 +56,7 @@ export default async function Page({ params }: Props) {
         <p className="mt-2 max-w-[48ch]">Members can take the whole set with a timer, keep a streak and retry the ones they missed. It is free.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link className="btn btn-gold" href="/signup">Join free</Link>
-          <Link className="btn border-2 border-white/50 hover:border-white" href="/daily">Play today’s five first</Link>
+          <Link className="btn border-2 border-white/50 hover:border-white" href={dailyLink(quiz.track === "university" ? "university" : "school", null)}>Play today’s five first</Link>
         </div>
       </section>
     </PublicPage>

@@ -16,6 +16,12 @@ export const TRACKS = {
 export type Track = keyof typeof TRACKS;
 export const STUDENT_TRACKS = (Object.keys(TRACKS) as Track[]).filter((t) => t !== "all");
 
+/** ESG's own questions come at two levels. The profile decides which one a member gets. */
+export const LEVELS = { school: "Secondary school", university: "University" } as const;
+export type Level = keyof typeof LEVELS;
+export const isUniversity = (track: string) => track === "university" || track === "professional";
+export const levelOf = (track: string): Level => (isUniversity(track) ? "university" : "school");
+
 export const SUBJECTS = [
   "Mathematics", "English Language", "Physics", "Chemistry", "Biology", "Economics",
   "Government", "Literature in English", "Geography", "Commerce", "Accounting",

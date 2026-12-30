@@ -1,7 +1,8 @@
 "use client";
 
 import { Share2 } from "lucide-react";
-import { SITE } from "@/lib/constants";
+import { SITE, type Level } from "@/lib/constants";
+import { dailyLink } from "@/lib/visitor";
 import { shareText } from "./share-text";
 
 export function Squares({ marks, className = "" }: { marks: boolean[]; className?: string }) {
@@ -13,10 +14,10 @@ export function Squares({ marks, className = "" }: { marks: boolean[]; className
 }
 
 /** Shows which ones were right, never the questions or answers, so a friend can still play. */
-export function ShareScore({ title, score, marks, daily, code, plain = false }: { title: string; score: number; marks: boolean[]; daily: boolean; code?: string; plain?: boolean }) {
+export function ShareScore({ title, score, marks, daily, code, level = "school", plain = false }: { title: string; score: number; marks: boolean[]; daily: boolean; code?: string; level?: Level; plain?: boolean }) {
   async function share() {
     const squares = marks.map((right) => (right ? "🟨" : "⬜")).join("").match(/.{1,10}/gu)!.join("\n");
-    const text = `${SITE.short} ${title}: ${score}/${marks.length}\n${squares}\n${daily ? "Same five questions for everybody today. Beat that:" : "Your turn:"} ${window.location.origin}${daily ? `/daily?s=${score}${code ? `&i=${code}` : ""}` : code ? `/daily?i=${code}` : ""}`;
+    const text = `${SITE.short} ${title}: ${score}/${marks.length}\n${squares}\n${daily ? "Same five questions for everyone today. Beat that:" : "Your turn:"} ${window.location.origin}${dailyLink(level, daily ? score : null, code)}`;
     await shareText(text);
   }
   return <button onClick={share} className={`btn ${plain ? "border-2 border-white/50 hover:border-white" : "btn-gold"}`}><Share2 size={19} aria-hidden />{daily ? "Challenge your friends" : "Share your score"}</button>;

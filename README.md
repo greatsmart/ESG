@@ -35,6 +35,10 @@ To change a setting, copy `.env.example` to `.env.local` and edit it there.
 
 Give preview deployments their own database, because every Vercel build applies migrations to the `DATABASE_URL` it is given.
 
+## Two levels
+
+The profile decides what a student gets. WAEC, JAMB and Post-UTME students get the secondary school daily five and question bank. University and professional students get the university ones (`levelOf` in `src/lib/constants.ts`). Study skills are in both. The other level stays one tap away on the Practice page. The university sets are in `src/db/seed-university.ts`.
+
 ## Bringing people in and back
 
 - **`/daily`** lets anybody play today's five without an account. Signing up keeps the score as the first study day. Shared scores link here.

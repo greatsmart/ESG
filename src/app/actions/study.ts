@@ -9,7 +9,7 @@ import {
   attempts, cardReviews, cards, decks, plans, questions, questionStats, quizzes,
 } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
-import { SUBJECTS } from "@/lib/constants";
+import { levelOf, SUBJECTS } from "@/lib/constants";
 import { today } from "@/lib/dates";
 import { isId } from "@/lib/ids";
 import { nextReview, shuffle } from "@/lib/rules";
@@ -39,7 +39,7 @@ export async function startDaily() {
   const user = await requireUser();
   const db = await getDb();
   const day = today();
-  const questionIds = await dailyQuestions(db, day);
+  const questionIds = await dailyQuestions(db, day, levelOf(user.track));
   if (!questionIds.length) redirect("/practice");
   await db.insert(attempts).values({
     userId: user.id, title: "Daily five", subject: "Mixed subjects", kind: "daily",
