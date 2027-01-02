@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -8,20 +8,23 @@ import { z } from "zod";
 import type { FormState } from "@/components/form";
 import { getDb } from "@/db";
 import {
-  files, materials, posts, replies, reports, resetTokens, sessions, users, votes,
+  files, materials, posts, replies, reports, resetTokens, sessions, twoStep, users, votes,
 } from "@/db/schema";
-import { isStaff, newToken, requireStaff, requireUser, sha256 } from "@/lib/auth";
+import { type Me, isStaff, newToken, requireStaff, requireUser, sha256 } from "@/lib/auth";
 import { MATERIAL_KINDS, POST_KINDS, SUBJECTS, TRACKS, type PostKind } from "@/lib/constants";
 import { isId } from "@/lib/ids";
 import { allow } from "@/lib/limits";
 import { notify } from "@/lib/push";
 import { award, giveBadge, markStudied } from "@/lib/study";
+import { CONFIRM_FIRST, hideIfReported, mustWait, needsConfirm, setShown, tellStaff, type Target } from "@/lib/trust";
 
 const subject = z.enum(SUBJECTS as [string, ...string[]], "Choose a subject.");
+const WAITING = "Saved. A moderator checks a new member’s first posts, so this one shows to everybody once it is approved.";
 const field = (data: FormData, name: string) => String(data.get(name) ?? "").trim();
 
 export async function addPost(_: FormState, data: FormData): Promise<FormState> {
   const user = await requireUser();
+  if (needsConfirm(user)) return { error: CONFIRM_FIRST };
   const parsed = z.object({
     kind: z.enum(Object.keys(POST_KINDS) as [PostKind, ...PostKind[]]),
     subject,
@@ -31,23 +34,35 @@ export async function addPost(_: FormState, data: FormData): Promise<FormState> 
   if (!parsed.success) return { error: parsed.error.issues[0]!.message };
   if (!(await allow(`post:${user.id}`, 10, 3600))) return { error: "You have posted a lot in the last hour. Try again later." };
   const db = await getDb();
-  const [post] = await db.insert(posts).values({ ...parsed.data, authorId: user.id }).returning({ id: posts.id });
+  const held = await mustWait(db, user);
+  if (held) after(tellStaff);
+  const [post] = await db.insert(posts).values({ ...parsed.data, authorId: user.id, held }).returning({ id: posts.id });
   redirect(`/board/${post!.id}${data.get("askAi") === "on" && parsed.data.kind === "question" ? "?ai=1" : ""}`);
+}
+
+/** A post that still waits for a moderator is open only to its author and staff. */
+const openTo = (user: Me) => (isStaff(user) ? undefined : or(eq(posts.held, false), eq(posts.authorId, user.id)));
+
+async function tellAuthor(post: { id: string; title: string; authorId: string | null }, by: string, name: string) {
+  if (!post.authorId || post.authorId === by) return;
+  await notify(post.authorId, { title: `${name.split(" ")[0]} replied to you`, body: post.title, url: `/board/${post.id}`, tag: `post-${post.id}` });
 }
 
 export async function addReply(postId: string, _: FormState, data: FormData): Promise<FormState> {
   const user = await requireUser();
   const body = field(data, "body");
   if (!isId(postId)) return { error: "This post is not available." };
+  if (needsConfirm(user)) return { error: CONFIRM_FIRST };
   if (body.length < 2) return { error: "Write a reply first." };
   if (body.length > 8000) return { error: "Keep the reply under 8,000 characters." };
   if (!(await allow(`reply:${user.id}`, 40, 3600))) return { error: "You have replied a lot in the last hour. Try again later." };
   const db = await getDb();
+  const held = await mustWait(db, user);
   const added = await db.transaction(async (tx) => {
-    const [post] = await tx.select().from(posts).where(and(eq(posts.id, postId), eq(posts.hidden, false)));
+    const [post] = await tx.select().from(posts).where(and(eq(posts.id, postId), eq(posts.hidden, false), openTo(user)));
     if (!post) return null;
-    await tx.insert(replies).values({ postId, authorId: user.id, body });
-    await tx.update(posts).set({ replyCount: sql`${posts.replyCount} + 1` }).where(eq(posts.id, postId));
+    await tx.insert(replies).values({ postId, authorId: user.id, body, held });
+    if (!held) await tx.update(posts).set({ replyCount: sql`${posts.replyCount} + 1` }).where(eq(posts.id, postId));
     // Helping someone else counts as study. Talking to yourself does not.
     if (post.authorId !== user.id) {
       await award(tx, user.id, `reply:${postId}`, 5);
@@ -57,10 +72,11 @@ export async function addReply(postId: string, _: FormState, data: FormData): Pr
   });
   if (!added) return { error: "This post is not available." };
   revalidatePath(`/board/${postId}`);
-  if (added.authorId && added.authorId !== user.id) {
-    const to = added.authorId;
-    after(() => notify(to, { title: `${user.name.split(" ")[0]} replied to you`, body: added.title, url: `/board/${postId}`, tag: `post-${postId}` }));
+  if (held) {
+    after(tellStaff);
+    return { ok: WAITING };
   }
+  after(() => tellAuthor(added, user.id, user.name));
   return { ok: "Reply posted." };
 }
 
@@ -71,7 +87,7 @@ export async function vote(type: "post" | "reply", id: string) {
   const db = await getDb();
   await db.transaction(async (tx) => {
     const [target] = await tx.select({ authorId: table.authorId }).from(table)
-      .where(and(eq(table.id, id), eq(table.hidden, false))).for("update");
+      .where(and(eq(table.id, id), eq(table.hidden, false), eq(table.held, false))).for("update");
     if (!target || target.authorId === user.id) return;
     const removed = await tx.delete(votes).where(and(eq(votes.userId, user.id), eq(votes.targetId, id))).returning();
     if (!removed.length) await tx.insert(votes).values({ userId: user.id, targetId: id });
@@ -87,7 +103,7 @@ export async function acceptReply(replyId: string) {
   await db.transaction(async (tx) => {
     const [row] = await tx.select({ reply: replies, post: posts }).from(replies)
       .innerJoin(posts, eq(posts.id, replies.postId)).where(eq(replies.id, replyId));
-    if (!row || row.post.authorId !== user.id || row.reply.hidden) return;
+    if (!row || row.post.authorId !== user.id || row.reply.hidden || row.reply.held) return;
     const next = row.post.acceptedReplyId === replyId ? null : replyId;
     await tx.update(posts).set({ acceptedReplyId: next }).where(eq(posts.id, row.post.id));
     if (next && row.reply.authorId && row.reply.authorId !== user.id) {
@@ -111,25 +127,31 @@ export async function removeOwn(data: FormData) {
     const [gone] = await tx.delete(replies).where(and(eq(replies.id, id), eq(replies.authorId, user.id))).returning();
     if (!gone) return;
     await tx.update(posts).set({
-      ...(gone.hidden ? {} : { replyCount: sql`${posts.replyCount} - 1` }),
+      ...(gone.hidden || gone.held ? {} : { replyCount: sql`${posts.replyCount} - 1` }),
       acceptedReplyId: sql`nullif(${posts.acceptedReplyId}, ${id})`,
     }).where(eq(posts.id, gone.postId));
   });
   revalidatePath("/board", "layout");
 }
 
-export async function report(targetType: "post" | "reply" | "material", targetId: string, _: FormState, data: FormData): Promise<FormState> {
+export async function report(targetType: Target, targetId: string, _: FormState, data: FormData): Promise<FormState> {
   const user = await requireUser();
   const reason = field(data, "reason").slice(0, 500);
-  if (!isId(targetId) || !["post", "reply", "material"].includes(targetType)) return { error: "This item is not available." };
+  if (!isId(targetId) || !["post", "reply", "material", "deck"].includes(targetType)) return { error: "This item is not available." };
   if (reason.length < 4) return { error: "Say briefly what is wrong." };
   if (!(await allow(`report:${user.id}`, 20, 86_400))) return { error: "You have sent many reports today. Try again tomorrow." };
-  await (await getDb()).insert(reports).values({ reporterId: user.id, targetType, targetId, reason });
+  const db = await getDb();
+  const [added] = await db.insert(reports).values({ reporterId: user.id, targetType, targetId, reason }).onConflictDoNothing().returning({ id: reports.id });
+  if (added) {
+    await db.transaction((tx) => hideIfReported(tx, targetType, targetId));
+    after(tellStaff);
+  }
   return { ok: "Reported. A moderator will look at it." };
 }
 
 export async function addMaterial(_: FormState, data: FormData): Promise<FormState> {
   const user = await requireUser();
+  if (needsConfirm(user)) return { error: CONFIRM_FIRST };
   const parsed = z.object({
     title: z.string().min(5, "Write a title of at least 5 characters.").max(140, "Keep the title under 140 characters."),
     kind: z.enum(Object.keys(MATERIAL_KINDS) as [string, ...string[]]),
@@ -174,6 +196,7 @@ export async function judgeMaterial(data: FormData) {
   const db = await getDb();
   await db.transaction(async (tx) => {
     const [row] = await tx.update(materials).set({ status: verdict }).where(eq(materials.id, id)).returning();
+    if (verdict === "approved") await tx.update(reports).set({ resolved: true }).where(eq(reports.targetId, id));
     if (verdict !== "approved" || !row?.uploaderId) return;
     await award(tx, row.uploaderId, `material:${id}`, 30);
     await giveBadge(tx, row.uploaderId, "contributor");
@@ -181,23 +204,24 @@ export async function judgeMaterial(data: FormData) {
   revalidatePath("/admin");
 }
 
+/** A moderator shows or hides something. Showing also approves what was waiting. */
 export async function setHidden(data: FormData) {
   await requireStaff();
   const id = data.get("id");
-  const hidden = data.get("hidden") === "1";
-  if (!isId(id)) return;
+  const type = data.get("type");
+  const shown = data.get("hidden") !== "1";
+  if (!isId(id) || (type !== "post" && type !== "reply" && type !== "deck")) return;
   const db = await getDb();
-  if (data.get("type") === "post") {
-    await db.update(posts).set({ hidden }).where(eq(posts.id, id));
-  } else {
-    await db.transaction(async (tx) => {
-      const [row] = await tx.update(replies).set({ hidden })
-        .where(and(eq(replies.id, id), eq(replies.hidden, !hidden))).returning();
-      if (row) await tx.update(posts).set({ replyCount: sql`${posts.replyCount} + ${hidden ? -1 : 1}` }).where(eq(posts.id, row.postId));
-    });
-  }
-  revalidatePath("/admin");
-  revalidatePath("/board", "layout");
+  const freed = await db.transaction(async (tx) => {
+    const [waiting] = type === "reply" && shown
+      ? await tx.select({ by: replies.authorId, name: users.name, post: posts }).from(replies).innerJoin(posts, eq(posts.id, replies.postId))
+        .leftJoin(users, eq(users.id, replies.authorId)).where(and(eq(replies.id, id), eq(replies.held, true)))
+      : [];
+    await setShown(tx, type, id, shown);
+    return waiting;
+  });
+  if (freed?.by) after(() => tellAuthor(freed.post, freed.by!, freed.name ?? "Someone"));
+  revalidatePath("/", "layout");
 }
 
 export async function closeReport(data: FormData) {
@@ -218,6 +242,9 @@ export async function manageMember(data: FormData) {
     if (change === "suspend") await db.delete(sessions).where(eq(sessions.userId, id));
   } else if (change === "moderator" || change === "member") {
     await db.update(users).set({ role: change }).where(and(eq(users.id, id), inArray(users.role, ["member", "moderator"])));
+    // A new start for their code app too, which is also how a moderator who lost their phone gets back in.
+    await db.delete(twoStep).where(eq(twoStep.userId, id));
+    await db.update(sessions).set({ twoStepAt: null }).where(eq(sessions.userId, id));
   }
   revalidatePath("/admin");
 }
@@ -227,7 +254,7 @@ export async function makeResetLink(userId: string, _: FormState, _data: FormDat
   if (admin.role !== "admin" || !isId(userId)) return { error: "Only an admin can do this." };
   const token = newToken();
   const db = await getDb();
-  await db.delete(resetTokens).where(eq(resetTokens.userId, userId));
+  await db.delete(resetTokens).where(and(eq(resetTokens.userId, userId), eq(resetTokens.purpose, "reset")));
   await db.insert(resetTokens).values({ tokenHash: sha256(token), userId, expiresAt: new Date(Date.now() + 86_400_000) });
   return { ok: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/reset/${token}` };
 }

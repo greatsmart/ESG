@@ -23,6 +23,9 @@ export const users = esg.table("users", {
   id: id(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
+  /** The address in its plainest form, so one mailbox opens one account. */
+  emailKey: text("email_key").unique(),
+  emailConfirmedAt: timestamp("email_confirmed_at", { withTimezone: true }),
   passwordHash: text("password_hash").notNull(),
   role: text("role").$type<Role>().notNull().default("member"),
   suspended: boolean("suspended").notNull().default(false),
@@ -40,6 +43,10 @@ export const users = esg.table("users", {
   inviteCode: text("invite_code").unique(),
   invitedBy: uuid("invited_by").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
   remindedOn: date("reminded_on"),
+  /** Only for members who joined under 18: the first day of the month after they turn 18. The date of birth is never kept. */
+  adultFrom: date("adult_from"),
+  guardianAgreedAt: timestamp("guardian_agreed_at", { withTimezone: true }),
+  termsAgreedAt: timestamp("terms_agreed_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [index("users_invited_by_idx").on(t.invitedBy)]).enableRLS();
 
@@ -47,10 +54,30 @@ export const sessions = esg.table("sessions", {
   tokenHash: text("token_hash").primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  /** When this device last gave a two-step code. Staff powers need a recent one. */
+  twoStepAt: timestamp("two_step_at", { withTimezone: true }),
 }, (t) => [index("sessions_user_idx").on(t.userId)]).enableRLS();
+
+/** The code app of a moderator or admin. */
+export const twoStep = esg.table("two_step", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  secret: text("secret").notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  /** The time step of the last code used, so a code works once. */
+  lastStep: integer("last_step").notNull().default(0),
+  /** Scrambled spare codes that are still unused. */
+  spare: jsonb("spare").$type<string[]>().notNull().default([]),
+}).enableRLS();
+
+/** People whose training chats must still be removed from the owner's store. Holds a code, never an account. */
+export const forgetQueue = esg.table("forget_queue", {
+  person: text("person").primaryKey(),
+  createdAt: createdAt(),
+}).enableRLS();
 
 export const resetTokens = esg.table("reset_tokens", {
   tokenHash: text("token_hash").primaryKey(),
+  purpose: text("purpose").$type<"reset" | "confirm">().notNull().default("reset"),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }).enableRLS();
@@ -151,6 +178,9 @@ export const decks = esg.table("decks", {
   title: text("title").notNull(),
   subject: text("subject").notNull(),
   shared: boolean("shared").notNull().default(false),
+  /** Others see a shared deck once it is approved, unless it was hidden after that. */
+  approved: boolean("approved").notNull().default(false),
+  hidden: boolean("hidden").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [index("decks_owner_idx").on(t.ownerId)]).enableRLS();
 
@@ -180,6 +210,8 @@ export const posts = esg.table("posts", {
   replyCount: integer("reply_count").notNull().default(0),
   acceptedReplyId: uuid("accepted_reply_id"),
   hidden: boolean("hidden").notNull().default(false),
+  /** A new member's first posts wait here for a moderator. */
+  held: boolean("held").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [index("posts_created_idx").on(t.createdAt)]).enableRLS();
 
@@ -191,6 +223,7 @@ export const replies = esg.table("replies", {
   body: text("body").notNull(),
   votes: integer("votes").notNull().default(0),
   hidden: boolean("hidden").notNull().default(false),
+  held: boolean("held").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [
   index("replies_post_idx").on(t.postId),
@@ -242,12 +275,12 @@ export const badges = esg.table("badges", {
 export const reports = esg.table("reports", {
   id: id(),
   reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
-  targetType: text("target_type").$type<"post" | "reply" | "material">().notNull(),
+  targetType: text("target_type").$type<"post" | "reply" | "material" | "deck">().notNull(),
   targetId: uuid("target_id").notNull(),
   reason: text("reason").notNull(),
   resolved: boolean("resolved").notNull().default(false),
   createdAt: createdAt(),
-}).enableRLS();
+}, (t) => [uniqueIndex("reports_one_each_idx").on(t.reporterId, t.targetId)]).enableRLS();
 
 /** One row per phone or browser that asked for reminders. */
 export const pushDevices = esg.table("push_devices", {

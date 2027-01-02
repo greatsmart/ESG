@@ -11,7 +11,7 @@ export function ProfileFields({ name = "", track = "", subjects = [], examDate =
     <>
       <label className="block"><span className="label">Name</span>
         <input className="field" name="name" autoComplete="name" required minLength={2} maxLength={50} defaultValue={name} />
-        <span className="hint">Other members see this name.</span>
+        <span className="hint">Other members see this. A first name or nickname is best.</span>
       </label>
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block"><span className="label">Studying for</span>

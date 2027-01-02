@@ -20,7 +20,7 @@ const LINKS = [
   ["/profile", "Profile", UserRound],
 ] as const;
 
-export function Nav({ staff }: { staff: boolean }) {
+export function Nav({ staff, waiting }: { staff: boolean; waiting: number }) {
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.close(), [path]);
@@ -32,7 +32,7 @@ export function Nav({ staff }: { staff: boolean }) {
       {links.map(([href, name, Icon]) => (
         <li key={href}>
           <Link href={href} aria-current={current(href)} className="flex min-h-11 items-center gap-3 rounded-md px-3 text-white/85 hover:text-white aria-[current=page]:bg-white/12 aria-[current=page]:font-semibold aria-[current=page]:text-foil">
-            <Icon size={20} aria-hidden />{name}
+            <Icon size={20} aria-hidden />{name}{href === "/admin" && waiting > 0 && <span className="ml-auto rounded-full bg-foil px-2 text-sm font-bold text-deep">{waiting}<span className="sr-only"> waiting</span></span>}
           </Link>
         </li>
       ))}

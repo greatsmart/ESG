@@ -136,7 +136,7 @@ export function Chat({ chatId, initial, draft = "", training = false }: { chatId
           <div className="mt-2 text-sm">
             <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={keep} onChange={(e) => setKeep(e.target.checked)} />Help train Navon with my new messages in this chat</label>
             <details className="ml-6"><summary className="cursor-pointer underline">What this means</summary>
-              <p>This is your choice, and Navon works the same without it. If you are under 18, ask a parent or guardian first. We keep the questions you type and Navon’s answers for up to a year, with those of our owner’s other projects, to train and improve Navon. We never keep photos or your name. A code stands in for your account. Leave out names, phone numbers and addresses. Deleting your account deletes these too, but a copy already used for training can’t be taken back.</p>
+              <p>This is your choice, and Navon works the same without it. We keep the questions you type and Navon’s answers for up to a year, with those of our owner’s other projects, to train and improve Navon. We never keep photos or your name. A code stands in for your account. Leave out names, phone numbers and addresses. Deleting your account deletes these too, but a copy already used for training can’t be taken back.</p>
             </details>
           </div>
         )}

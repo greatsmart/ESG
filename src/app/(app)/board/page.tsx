@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/head";
 import { getDb } from "@/db";
 import { posts, users } from "@/db/schema";
-import { requireUser } from "@/lib/auth";
+import { isStaff, requireUser } from "@/lib/auth";
 import { POST_KINDS, SUBJECTS, type PostKind } from "@/lib/constants";
 import { ago } from "@/lib/dates";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Board" };
 const PER_PAGE = 20;
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireUser();
+  const user = await requireUser();
   const params = await searchParams;
   const kind = params.kind && params.kind in POST_KINDS ? (params.kind as PostKind) : null;
   const subject = SUBJECTS.includes(params.subject ?? "") ? params.subject! : "";
@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const db = await getDb();
   const rows = await db.select({ post: posts, author: users.name }).from(posts).leftJoin(users, eq(users.id, posts.authorId))
     .where(and(
-      eq(posts.hidden, false), kind ? eq(posts.kind, kind) : undefined, subject ? eq(posts.subject, subject) : undefined,
+      eq(posts.hidden, false), isStaff(user) ? undefined : or(eq(posts.held, false), eq(posts.authorId, user.id)), kind ? eq(posts.kind, kind) : undefined, subject ? eq(posts.subject, subject) : undefined,
       open ? and(eq(posts.kind, "question"), sql`${posts.acceptedReplyId} is null`) : undefined,
       q ? or(ilike(posts.title, like), ilike(posts.body, like)) : undefined,
     ))
@@ -58,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <div className="min-w-0">
               <Link href={`/board/${post.id}`} className="font-display text-xl text-navy hover:underline">{post.title}</Link>
               <p className="hint mt-1">{author ?? "Former member"} in {post.subject}, {ago(post.createdAt)}</p>
-              <p className="mt-1.5 flex gap-2">{!kind && <span className="tag bg-white">{POST_KINDS[post.kind]}</span>}{post.acceptedReplyId && <span className="tag bg-passbg text-pass">Answered</span>}</p>
+              <p className="mt-1.5 flex gap-2">{!kind && <span className="tag bg-white">{POST_KINDS[post.kind]}</span>}{post.held && <span className="tag bg-foil text-deep">Waiting for a check</span>}{post.acceptedReplyId && <span className="tag bg-passbg text-pass">Answered</span>}</p>
             </div>
             <p className="hint text-right">{post.replyCount} {post.replyCount === 1 ? "reply" : "replies"}{post.votes > 0 && <><br />{post.votes} {post.kind === "suggestion" ? "in support" : "found it useful"}</>}</p>
           </li>

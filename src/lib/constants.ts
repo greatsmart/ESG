@@ -5,6 +5,10 @@ export const SITE = {
   whatsapp: "https://chat.whatsapp.com/Bpd8sKwcRhQGZRwJN0lY5N",
 };
 
+/** Who answers for the site. The law expects a name and an address here. Never fill in a guess. */
+export const RUN_BY: string | null = null;
+export const POLICIES_CHANGED = "2 January 2027";
+
 export const TRACKS = {
   all: "All students",
   waec: "WAEC / NECO",

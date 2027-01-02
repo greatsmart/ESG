@@ -1,7 +1,7 @@
 import { report } from "@/app/actions/community";
 import { ActionForm, Submit } from "./form";
 
-export function Report({ type, id }: { type: "post" | "reply" | "material"; id: string }) {
+export function Report({ type, id }: { type: "post" | "reply" | "material" | "deck"; id: string }) {
   return (
     <details className="text-[0.95rem]">
       <summary className="inline-flex min-h-9 items-center text-soft hover:underline">Report</summary>

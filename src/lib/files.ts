@@ -1,8 +1,9 @@
 import "server-only";
 import { and, asc, eq, lt, sql } from "drizzle-orm";
+import sharp from "sharp";
 import { getDb } from "@/db";
 import { fileChunks, files } from "@/db/schema";
-import { CHUNK_BYTES } from "./constants";
+import { CHUNK_BYTES, MAX_FILE_BYTES } from "./constants";
 
 const startsWith = (bytes: Uint8Array, signature: number[], at = 0) =>
   signature.every((byte, i) => bytes[at + i] === byte);
@@ -14,6 +15,13 @@ export function sniff(bytes: Uint8Array): string | null {
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47])) return "image/png";
   if (startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)) return "image/webp";
   return null;
+}
+
+/** Draws a picture again, which leaves out where and when it was taken and anything hidden in the file. */
+export async function redraw(bytes: Uint8Array, mime: string) {
+  const picture = sharp(bytes, { limitInputPixels: 60_000_000, failOn: "error" }).rotate();
+  const drawn = mime === "image/png" ? picture.png() : mime === "image/webp" ? picture.webp({ quality: 88 }) : picture.jpeg({ quality: 88 });
+  return new Uint8Array(await drawn.toBuffer());
 }
 
 /** Files share the database with everything else, so filling it would stop the whole site. */
@@ -55,8 +63,34 @@ async function readChunk(id: string, idx: number) {
   return row!.data;
 }
 
-export async function fileBase64(id: string) {
+async function wholeFile(id: string) {
   const parts: Uint8Array[] = [];
   for await (const part of readFile(id)) parts.push(part);
-  return Buffer.concat(parts).toString("base64");
+  return Buffer.concat(parts);
+}
+
+export const fileBase64 = async (id: string) => (await wholeFile(id)).toString("base64");
+
+/** Ends an upload: pictures are drawn again first. Returns false, and drops the file, when a picture is broken. */
+export async function completeFile(id: string, mime: string) {
+  const db = await getDb();
+  if (!mime.startsWith("image/")) {
+    await db.update(files).set({ complete: true }).where(eq(files.id, id));
+    return true;
+  }
+  const drawn = await redraw(await wholeFile(id), mime).catch(() => null);
+  if (!drawn || drawn.length > 2 * MAX_FILE_BYTES) {
+    await db.delete(files).where(eq(files.id, id));
+    return false;
+  }
+  await db.transaction(async (tx) => {
+    const [open] = await tx.select({ id: files.id }).from(files).where(and(eq(files.id, id), eq(files.complete, false))).for("update");
+    if (!open) return;
+    await tx.delete(fileChunks).where(eq(fileChunks.fileId, id));
+    for (let idx = 0; idx * CHUNK_BYTES < drawn.length; idx++) {
+      await tx.insert(fileChunks).values({ fileId: id, idx, data: drawn.slice(idx * CHUNK_BYTES, (idx + 1) * CHUNK_BYTES) });
+    }
+    await tx.update(files).set({ complete: true, size: drawn.length }).where(eq(files.id, id));
+  });
+  return true;
 }

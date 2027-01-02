@@ -1,12 +1,13 @@
 "use server";
 
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import type { FormState } from "@/components/form";
 import { getDb } from "@/db";
 import {
-  attempts, cardReviews, cards, decks, plans, questions, questionStats, quizzes,
+  attempts, cardReviews, cards, chatMessages, chats, decks, files, plans, questions, questionStats, quizzes,
 } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { levelOf, SUBJECTS } from "@/lib/constants";
@@ -14,6 +15,8 @@ import { today } from "@/lib/dates";
 import { isId } from "@/lib/ids";
 import { nextReview, shuffle } from "@/lib/rules";
 import { answerOne, award, dailyQuestions, finishAttempt, giveBadge, markStudied } from "@/lib/study";
+import { mustWait, needsConfirm, tellStaff } from "@/lib/trust";
+import { deckOpenTo } from "@/lib/access";
 
 const open = (id: string) => redirect(`/practice/run/${id}`);
 
@@ -111,8 +114,13 @@ export async function shareDeck(data: FormData) {
   const user = await requireUser();
   const id = data.get("id");
   if (!isId(id)) return;
-  await (await getDb()).update(decks).set({ shared: sql`not ${decks.shared}` })
-    .where(and(eq(decks.id, id), eq(decks.ownerId, user.id)));
+  if (needsConfirm(user)) redirect("/profile");
+  const db = await getDb();
+  // Cards cannot be changed later, so a deck that was approved once stays approved.
+  const free = !(await mustWait(db, user));
+  const [deck] = await db.update(decks).set({ shared: sql`not ${decks.shared}`, ...(free && { approved: true }) })
+    .where(and(eq(decks.id, id), eq(decks.ownerId, user.id))).returning();
+  if (deck?.shared && !deck.approved) after(tellStaff);
   revalidatePath("/flashcards", "layout");
 }
 
@@ -123,13 +131,27 @@ export async function deleteDeck(data: FormData) {
   redirect("/flashcards");
 }
 
+export async function deleteChat(data: FormData) {
+  const user = await requireUser();
+  const id = data.get("id");
+  if (!isId(id)) return;
+  await (await getDb()).transaction(async (tx) => {
+    const [chat] = await tx.select({ id: chats.id }).from(chats).where(and(eq(chats.id, id), eq(chats.userId, user.id)));
+    if (!chat) return;
+    const photos = (await tx.select({ id: chatMessages.imageId }).from(chatMessages).where(eq(chatMessages.chatId, id))).flatMap((m) => m.id ?? []);
+    await tx.delete(chats).where(eq(chats.id, id));
+    if (photos.length) await tx.delete(files).where(and(inArray(files.id, photos), eq(files.ownerId, user.id)));
+  });
+  redirect("/tutor");
+}
+
 export async function reviewCard(cardId: string, remembered: boolean) {
   const user = await requireUser();
   if (!isId(cardId)) return;
   const db = await getDb();
   await db.transaction(async (tx) => {
     const [card] = await tx.select({ id: cards.id }).from(cards).innerJoin(decks, eq(decks.id, cards.deckId))
-      .where(and(eq(cards.id, cardId), or(eq(decks.ownerId, user.id), eq(decks.shared, true))));
+      .where(and(eq(cards.id, cardId), deckOpenTo(user)));
     if (!card) return;
     const [seen] = await tx.select().from(cardReviews)
       .where(and(eq(cardReviews.userId, user.id), eq(cardReviews.cardId, cardId))).for("update");

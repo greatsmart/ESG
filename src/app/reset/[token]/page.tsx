@@ -10,7 +10,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   return (
     <Gate title="Set a new password">
       <ActionForm action={resetPassword.bind(null, token)}>
-        <label className="block"><span className="label">New password</span><input className="field" type="password" name="next" autoComplete="new-password" minLength={8} required /></label>
+        <label className="block"><span className="label">New password</span><input className="field" type="password" name="next" autoComplete="new-password" minLength={10} required /><span className="hint">At least 10 characters. Three or four random words work well.</span></label>
         <Submit>Save password</Submit>
       </ActionForm>
     </Gate>

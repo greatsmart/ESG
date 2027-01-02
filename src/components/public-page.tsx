@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "./brand";
+import { PolicyLinks } from "./policy";
 
 /** The frame around pages anybody can open. */
 export function PublicPage({ children, invite }: { children: ReactNode; invite?: string }) {
@@ -16,6 +17,7 @@ export function PublicPage({ children, invite }: { children: ReactNode; invite?:
           {[["/", "About ESG"], ["/daily", "Today’s five questions"], ["/questions", "Practice questions by subject"]].map(([href, name]) => (
             <Link key={href} href={href!} className="py-1.5 text-white underline underline-offset-4">{name}</Link>
           ))}
+          <PolicyLinks className="py-1.5 text-white underline underline-offset-4" />
         </nav>
         <p className="mx-auto max-w-3xl px-5 pb-8 pt-4 text-[0.95rem]">The Exploits Study Group is an independent student community and is not connected to any examination body.</p>
       </footer>

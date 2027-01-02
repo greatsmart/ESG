@@ -20,8 +20,10 @@ async function send(path: string, body: object) {
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) console.error('Navon training store answered', response.status);
+    return response.ok;
   } catch (error) {
     console.error('Navon training store failed', (error as Error).name);
+    return false;
   }
 }
 
@@ -29,7 +31,8 @@ export async function saveExchange(id: string, question: string, answer: string,
   if (trainingOn()) await send('/navon/training', { person: personCode(id), question, answer, model });
 }
 
-/** Removes everything a person said to Navon, also when saving has since been turned off. */
-export async function forgetPerson(id: string) {
-  if (settings().url && settings().key) await send('/navon/training/forget', { person: personCode(id) });
-}
+/** The code whose chats must go when an account closes, also when saving has since been turned off. */
+export const forgetCode = (id: string) => (settings().url && settings().key ? personCode(id) : null);
+
+/** Removes everything a person said to Navon. Says whether the store confirmed it. */
+export const forget = (person: string) => send('/navon/training/forget', { person });

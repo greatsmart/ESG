@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
-import { changePassword, deleteAccount, saveProfile } from "@/app/actions/account";
+import { changeEmail, changePassword, deleteAccount, saveProfile, sendConfirmAgain } from "@/app/actions/account";
 import { ActionForm, Submit } from "@/components/form";
 import { ProfileFields } from "@/components/profile-fields";
 import { Reminders } from "@/components/reminders";
@@ -9,6 +9,7 @@ import { badges } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { BADGES } from "@/lib/constants";
 import { today } from "@/lib/dates";
+import { mailOn } from "@/lib/mail";
 import { publicKey } from "@/lib/push";
 import { levelFor, liveStreak } from "@/lib/rules";
 
@@ -41,17 +42,32 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         </ActionForm>
       </section>
       <Reminders publicKey={await publicKey()} always />
+      <section id="email" className="max-w-md">
+        <h2>Email</h2>
+        <p className="mt-2 [overflow-wrap:anywhere]">{user.email}{mailOn() && (user.emailConfirmedAt ? ", confirmed" : ", not confirmed yet")}</p>
+        {mailOn() && !user.emailConfirmedAt && (
+          <ActionForm action={sendConfirmAgain} className="mt-3 space-y-3"><p>Confirm it to post, reply and share. The link is in your inbox.</p><Submit className="btn-line" busy="Sending">Send a new link</Submit></ActionForm>
+        )}
+        <details className="mt-2"><summary className="link min-h-11 py-2">Change your email</summary>
+          <ActionForm action={changeEmail} className="mt-3 space-y-4">
+            <label className="block"><span className="label">New email</span><input className="field" type="email" name="email" autoComplete="email" required /></label>
+            <label className="block"><span className="label">Password</span><input className="field" type="password" name="password" autoComplete="current-password" required /></label>
+            <Submit className="btn-line">Change email</Submit>
+          </ActionForm>
+        </details>
+      </section>
       <section className="max-w-md">
         <h2 className="mb-4">Change password</h2>
         <ActionForm action={changePassword}>
           <label className="block"><span className="label">Current password</span><input className="field" type="password" name="current" autoComplete="current-password" required /></label>
-          <label className="block"><span className="label">New password</span><input className="field" type="password" name="next" autoComplete="new-password" minLength={8} required /></label>
+          <label className="block"><span className="label">New password</span><input className="field" type="password" name="next" autoComplete="new-password" minLength={10} required /></label>
           <Submit className="btn-line">Change password</Submit>
         </ActionForm>
       </section>
       <details className="max-w-md"><summary className="min-h-11 py-2 text-fail hover:underline">Delete your account</summary>
         <ActionForm action={deleteAccount} className="mt-3 space-y-4">
-          <p>This removes your account, progress, chats, sets and decks for good. Posts and library uploads stay, without your name.</p>
+          <p>This removes your account, progress, sets, decks, chats and the photos you sent Navon for good. Posts, replies and library uploads that others use stay, without your name.</p>
+          <label className="flex items-start gap-3"><input type="checkbox" name="everything" className="mt-1 size-5 shrink-0 accent-navy" /><span>Also delete my posts, replies and library uploads. Replies under my posts go with them.</span></label>
           <label className="block"><span className="label">Password</span><input className="field" type="password" name="password" autoComplete="current-password" required /></label>
           <Submit className="btn-line text-fail" busy="Deleting">Delete my account</Submit>
         </ActionForm>

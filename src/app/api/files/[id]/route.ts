@@ -3,11 +3,13 @@ import { getDb } from "@/db";
 import { fileChunks, files, materials } from "@/db/schema";
 import { currentUser, isStaff } from "@/lib/auth";
 import { CHUNK_BYTES } from "@/lib/constants";
-import { readFile, sniff } from "@/lib/files";
+import { completeFile, readFile, sniff } from "@/lib/files";
 import { fail } from "@/lib/http";
 import { isId } from "@/lib/ids";
 
 type Context = { params: Promise<{ id: string }> };
+
+export const maxDuration = 60;
 
 /** Receives one piece of a file. A cross-site page cannot send this: PUT needs CORS approval. */
 export async function PUT(request: Request, { params }: Context) {
@@ -29,11 +31,19 @@ export async function PUT(request: Request, { params }: Context) {
     if (!mime) return fail("This file is not a real PDF, JPG, PNG or WebP. Choose another one.");
     if (mime !== file.mime) await db.update(files).set({ mime }).where(eq(files.id, id));
   }
-  await db.insert(fileChunks).values({ fileId: id, idx, data })
-    .onConflictDoUpdate({ target: [fileChunks.fileId, fileChunks.idx], set: { data } });
+  // The row is locked while a piece goes in, so nothing can be slipped in after the file is finished.
+  const kept = await db.transaction(async (tx) => {
+    const [open] = await tx.select({ id: files.id }).from(files).where(and(eq(files.id, id), eq(files.complete, false))).for("update");
+    if (open) await tx.insert(fileChunks).values({ fileId: id, idx, data }).onConflictDoUpdate({ target: [fileChunks.fileId, fileChunks.idx], set: { data } });
+    return Boolean(open);
+  });
+  if (!kept) return fail("This upload is not available.", 404);
   const [stored] = await db.select({ n: sql<number>`count(*)::int` }).from(fileChunks).where(eq(fileChunks.fileId, id));
   const complete = stored!.n === pieces;
-  if (complete) await db.update(files).set({ complete }).where(eq(files.id, id));
+  if (complete) {
+    const [now] = await db.select({ mime: files.mime }).from(files).where(eq(files.id, id));
+    if (!now || !(await completeFile(id, now.mime))) return fail("This picture could not be opened. Try another one.");
+  }
   return Response.json({ complete });
 }
 

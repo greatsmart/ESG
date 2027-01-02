@@ -8,6 +8,7 @@ import { Reminders } from "@/components/reminders";
 import { SolvauraCard } from "@/components/solvaura-ad";
 import { getDb } from "@/db";
 import { attempts, cardReviews, cards, decks, plans, posts } from "@/db/schema";
+import { deckOpenTo } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { LEVELS, levelOf } from "@/lib/constants";
 import { ago, daysBetween, today } from "@/lib/dates";
@@ -26,11 +27,11 @@ export default async function Page() {
   const [[daily], [due], [plan], weak, open, code, joined, pushKey] = await Promise.all([
     db.select().from(attempts).where(and(eq(attempts.userId, user.id), eq(attempts.kind, "daily"), eq(attempts.day, day))),
     db.select({ n: count() }).from(cardReviews).innerJoin(cards, eq(cards.id, cardReviews.cardId)).innerJoin(decks, eq(decks.id, cards.deckId))
-      .where(and(eq(cardReviews.userId, user.id), lte(cardReviews.dueOn, day), or(eq(decks.ownerId, user.id), eq(decks.shared, true)))),
+      .where(and(eq(cardReviews.userId, user.id), lte(cardReviews.dueOn, day), deckOpenTo(user))),
     db.select().from(plans).where(eq(plans.userId, user.id)),
     weakTopics(user.id, 4),
     db.select({ id: posts.id, title: posts.title, subject: posts.subject, createdAt: posts.createdAt, n: posts.replyCount })
-      .from(posts).where(and(eq(posts.hidden, false), eq(posts.kind, "question"), isNotNull(posts.authorId)))
+      .from(posts).where(and(eq(posts.hidden, false), eq(posts.held, false), eq(posts.kind, "question"), isNotNull(posts.authorId)))
       .orderBy(asc(posts.replyCount), desc(posts.createdAt)).limit(4),
     inviteCode(user), invitedCount(user.id), publicKey(),
   ]);

@@ -4,7 +4,9 @@ import { Chat } from "@/components/chat";
 import { TutorPage } from "@/components/tutor-page";
 import { getDb } from "@/db";
 import { questions, questionStats } from "@/db/schema";
+import { isMinor } from "@/lib/age";
 import { requireUser } from "@/lib/auth";
+import { today } from "@/lib/dates";
 import { isId } from "@/lib/ids";
 import { trainingOn } from "@/lib/navon-training";
 
@@ -21,5 +23,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
       .where(eq(questions.id, id));
     if (row) draft = `Help me understand this question.\n\n${row.q.body}\n${row.q.options.map((o, i) => `${"ABCDE"[i]}. ${o}`).join("\n")}\n\nThe answer given is ${"ABCDE"[row.q.answer]}. Why is it right, and why are the others wrong?`;
   }
-  return <TutorPage userId={user.id}><Chat key={draft} chatId={null} initial={[]} draft={draft} training={trainingOn()} /></TutorPage>;
+  return <TutorPage userId={user.id}><Chat key={draft} chatId={null} initial={[]} draft={draft} training={trainingOn() && !isMinor(user, today())} /></TutorPage>;
 }

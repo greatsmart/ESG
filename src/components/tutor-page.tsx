@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { deleteChat } from "@/app/actions/study";
 import { getDb } from "@/db";
 import { chats } from "@/db/schema";
 import { aiReady } from "@/lib/ai";
@@ -15,7 +16,8 @@ export async function TutorPage({ userId, current, children }: { userId: string;
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_14rem]">
       <div>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1>Navon, your AI tutor</h1>{current && <Link href="/tutor" className="btn btn-line">New chat</Link>}</div>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1>Navon, your AI tutor</h1>{current && <div className="flex flex-wrap items-start gap-3"><Link href="/tutor" className="btn btn-line">New chat</Link>
+          <details><summary className="btn text-fail hover:underline">Delete</summary><form action={deleteChat} className="mt-2"><input type="hidden" name="id" value={current} /><button className="btn btn-line text-fail">Delete this chat and its photos</button></form></details></div>}</div>
         {list.length > 0 && <details className="mb-5 lg:hidden"><summary className="link min-h-11 py-2">Earlier chats</summary>{links}</details>}
         {aiReady() || current ? children : <AiOff />}
         <p className="hint mt-3">Navon is an AI and can make mistakes. Check important answers.</p>

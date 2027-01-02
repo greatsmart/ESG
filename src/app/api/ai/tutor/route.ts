@@ -1,8 +1,10 @@
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { chatMessages, chats } from "@/db/schema";
+import { chatMessages, chats, files } from "@/db/schema";
+import { isMinor } from "@/lib/age";
 import { aiReady, fileContent, tutorReply, type Turn } from "@/lib/ai";
-import { hasRoomFor, saveFile, sniff } from "@/lib/files";
+import { today } from "@/lib/dates";
+import { hasRoomFor, redraw, saveFile, sniff } from "@/lib/files";
 import { fail, signedPost, text } from "@/lib/http";
 import { isId } from "@/lib/ids";
 import { allow } from "@/lib/limits";
@@ -24,7 +26,9 @@ export const POST = signedPost(async (user, body) => {
     if (!mime?.startsWith("image/")) return fail("Attach a JPG, PNG or WebP photo.");
     if (!(await allow(`photo:${user.id}`, 30, 86_400))) return fail("You have sent 30 photos today. Type the question instead.", 429);
     if (!(await hasRoomFor(bytes.length))) return fail("There is no space left for photos. Type the question instead.", 507);
-    photo = { mime, bytes };
+    const drawn = await redraw(bytes, mime).catch(() => null);
+    if (!drawn) return fail("This photo could not be opened. Try another one.");
+    photo = { mime, bytes: drawn };
   }
   if (!message && !photo) return fail("Write a question first.");
 
@@ -59,8 +63,8 @@ export const POST = signedPost(async (user, body) => {
   try {
     const response = await tutorReply(user, messages, async (full, model) => {
       await db.insert(chatMessages).values({ chatId: id, role: "assistant", body: full });
-      // Only the words, never the photo, and only when the student switched it on for this chat.
-      if (body.keep === true && message) await saveExchange(user.id, message, full, model);
+      // Only the words, never the photo, and only when an adult switched it on for this chat.
+      if (body.keep === true && message && !isMinor(user, today())) await saveExchange(user.id, message, full, model);
     });
     response.headers.set("X-Chat-Id", id);
     return response;
@@ -68,6 +72,7 @@ export const POST = signedPost(async (user, body) => {
     // Nothing was answered, so leave no trace of a chat that never started.
     if (body.chatId) await db.delete(chatMessages).where(eq(chatMessages.id, asked!.id));
     else await db.delete(chats).where(eq(chats.id, id));
+    if (imageId) await db.delete(files).where(eq(files.id, imageId));
     throw error;
   }
 });

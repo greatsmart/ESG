@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { files, type PlanData, type User } from "@/db/schema";
+import { isMinor } from "./age";
 import { TRACKS, type Track } from "./constants";
 import { today } from "./dates";
 import { fileBase64 } from "./files";
@@ -72,7 +73,8 @@ Keep most replies under 300 words.`;
 
 const about = (user: User) =>
   `The student is preparing for: ${TRACKS[user.track as Track] ?? user.track}.${user.course ? ` Course: ${JSON.stringify(user.course)}.` : ""} Subjects: ${user.subjects.join(", ") || "not given"}.` +
-  (user.examDate ? ` Exam date: ${user.examDate}.` : "") + ` Today is ${today()}.`;
+  (user.examDate ? ` Exam date: ${user.examDate}.` : "") + ` Today is ${today()}.` +
+  (isMinor(user, today()) ? " This student is under 18. Keep everything suitable for a school pupil, never ask for personal details, and turn down anything romantic, sexual, violent for its own sake or dangerous to try. For a personal problem, be kind and point them to a parent, a teacher or another trusted adult." : "");
 
 type Line = { text: string } | { error: string } | { done: true };
 

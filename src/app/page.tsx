@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import { FlipCard } from "@/components/flip-card";
+import { PolicyLinks } from "@/components/policy";
 import { Laurel } from "@/components/laurel";
 import { SolvauraAd } from "@/components/solvaura-ad";
 import { TryOne } from "@/components/try-one";
@@ -111,6 +112,7 @@ export default async function Landing() {
           <nav aria-label="More" className="mb-5 flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/daily" className="py-1.5 text-white underline underline-offset-4">Today’s five questions</Link>
             <Link href="/questions" className="py-1.5 text-white underline underline-offset-4">Practice questions by subject</Link>
+            <PolicyLinks className="py-1.5 text-white underline underline-offset-4" />
           </nav>
           The Exploits Study Group is an independent student community and is not connected to any examination body.
         </div>

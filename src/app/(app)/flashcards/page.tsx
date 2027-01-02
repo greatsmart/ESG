@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { saveDeck } from "@/app/actions/study";
@@ -18,7 +18,7 @@ export default async function Page() {
   const user = await requireUser();
   const db = await getDb();
   const list = (where: ReturnType<typeof and>) => db.select({
-    id: decks.id, title: decks.title, subject: decks.subject, shared: decks.shared, owner: users.name,
+    id: decks.id, title: decks.title, subject: decks.subject, shared: decks.shared, approved: decks.approved, hidden: decks.hidden, owner: users.name,
     total: sql<number>`count(${cards.id})::int`,
     due: sql<number>`count(*) filter (where ${cardReviews.dueOn} is null or ${cardReviews.dueOn} <= ${today()})::int`,
     started: sql<number>`count(${cardReviews.cardId})::int`,
@@ -27,12 +27,12 @@ export default async function Page() {
     .where(where).groupBy(decks.id, users.name).orderBy(desc(decks.createdAt)).limit(40);
   const [mine, shared] = await Promise.all([
     list(eq(decks.ownerId, user.id)),
-    list(and(eq(decks.shared, true), ne(decks.ownerId, user.id), or(eq(users.suspended, false)))),
+    list(and(eq(decks.shared, true), eq(decks.approved, true), eq(decks.hidden, false), ne(decks.ownerId, user.id), eq(users.suspended, false))),
   ]);
   const row = (d: (typeof mine)[number], own: boolean) => (
     <li key={d.id} className="flex items-center justify-between gap-4 py-4">
       <div className="min-w-0"><h3><Link className="hover:underline" href={`/flashcards/${d.id}`}>{d.title}</Link></h3>
-        <p className="hint">{d.subject}, {d.total} cards{own ? d.shared && ", shared" : `, by ${d.owner}`}</p></div>
+        <p className="hint">{d.subject}, {d.total} cards{own ? d.shared && (d.approved && !d.hidden ? ", shared" : ", waiting for a moderator") : `, by ${d.owner}`}</p></div>
       <Link className={`btn ${d.due ? "btn-main" : "btn-line"}`} href={`/flashcards/${d.id}`}>{d.due ? `Review ${d.due}` : "Up to date"}</Link>
     </li>
   );
