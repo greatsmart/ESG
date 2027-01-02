@@ -27,7 +27,7 @@ async function* everything() {
       const name = sql.identifier(table);
       await tx.execute(sql`declare pages no scroll cursor for select to_jsonb(t)::text as row from esg.${name} t`);
       for (;;) {
-        const rows = [...(await tx.execute(sql`fetch ${sql.raw(String(AT_ONCE[table] ?? 500))} from pages`))] as { row: string }[];
+        const { rows } = await tx.execute<{ row: string }>(sql`fetch ${sql.raw(String(AT_ONCE[table] ?? 500))} from pages`);
         for (const { row } of rows) queue.push(`["${table}",${row}]\n`);
         total += rows.length;
         wake();

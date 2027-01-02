@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 import { seed } from "./seed";
 
@@ -13,7 +13,7 @@ export async function openLocal() {
   const db = drizzle(new PGlite(dir), { schema });
   await migrate(db, { migrationsFolder: "drizzle", migrationsSchema: "esg" });
   // Both drivers share the same query builder; only the connection differs.
-  const shared = db as unknown as PostgresJsDatabase<typeof schema>;
+  const shared = db as unknown as NodePgDatabase<typeof schema>;
   await seed(shared);
   return shared;
 }

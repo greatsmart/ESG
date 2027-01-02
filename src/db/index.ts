@@ -1,19 +1,18 @@
 import "server-only";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 
-export type Db = PostgresJsDatabase<typeof schema>;
+export type Db = NodePgDatabase<typeof schema>;
 const store = globalThis as unknown as { esgDb?: Promise<Db> };
 
 async function connect(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const [{ drizzle }, { default: postgres }] = await Promise.all([
-      import("drizzle-orm/postgres-js"),
-      import("postgres"),
+    const [{ drizzle }, { openPool }] = await Promise.all([
+      import("drizzle-orm/node-postgres"),
+      import("./pool"),
     ]);
-    // prepare: false keeps this working behind transaction poolers such as Supabase's.
-    return drizzle(postgres(url, { prepare: false, max: 5 }), { schema });
+    return drizzle(openPool(url), { schema });
   }
   if (process.env.VERCEL) throw new Error("DATABASE_URL is not set.");
   const { openLocal } = await import("./local");

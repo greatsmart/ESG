@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 import { seedQuizzes } from "./seed-content";
 
 /** Adds the starter question bank. Safe to run again: questions already there are left alone. */
-export async function seed(db: PostgresJsDatabase<typeof schema>) {
+export async function seed(db: NodePgDatabase<typeof schema>) {
   for (const quiz of seedQuizzes) {
     await db.transaction(async (tx) => {
       const [existing] = await tx.select({ id: schema.quizzes.id }).from(schema.quizzes)

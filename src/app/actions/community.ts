@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -15,11 +15,13 @@ import { MATERIAL_KINDS, POST_KINDS, SUBJECTS, TRACKS, type PostKind } from "@/l
 import { isId } from "@/lib/ids";
 import { allow } from "@/lib/limits";
 import { notify } from "@/lib/push";
-import { award, giveBadge, markStudied } from "@/lib/study";
+import { award, giveBadge, lockMember, markStudied } from "@/lib/study";
 import { CONFIRM_FIRST, hideIfReported, mustWait, needsConfirm, setShown, tellStaff, type Target } from "@/lib/trust";
 
 const subject = z.enum(SUBJECTS as [string, ...string[]], "Choose a subject.");
 const WAITING = "Saved. A moderator checks a new member’s first posts, so this one shows to everybody once it is approved.";
+/** The same words sent again within two minutes are a double tap, not a second message. */
+const justNow = () => new Date(Date.now() - 120_000);
 const field = (data: FormData, name: string) => String(data.get(name) ?? "").trim();
 
 export async function addPost(_: FormState, data: FormData): Promise<FormState> {
@@ -35,8 +37,16 @@ export async function addPost(_: FormState, data: FormData): Promise<FormState> 
   if (!(await allow(`post:${user.id}`, 10, 3600))) return { error: "You have posted a lot in the last hour. Try again later." };
   const db = await getDb();
   const held = await mustWait(db, user);
+  const post = await db.transaction(async (tx) => {
+    await lockMember(tx, user.id);
+    const { title, body } = parsed.data;
+    const [same] = await tx.select({ id: posts.id }).from(posts)
+      .where(and(eq(posts.authorId, user.id), eq(posts.title, title), eq(posts.body, body), gt(posts.createdAt, justNow()))).limit(1);
+    if (same) return same;
+    const [added] = await tx.insert(posts).values({ ...parsed.data, authorId: user.id, held }).returning({ id: posts.id });
+    return added;
+  });
   if (held) after(tellStaff);
-  const [post] = await db.insert(posts).values({ ...parsed.data, authorId: user.id, held }).returning({ id: posts.id });
   redirect(`/board/${post!.id}${data.get("askAi") === "on" && parsed.data.kind === "question" ? "?ai=1" : ""}`);
 }
 
@@ -61,6 +71,10 @@ export async function addReply(postId: string, _: FormState, data: FormData): Pr
   const added = await db.transaction(async (tx) => {
     const [post] = await tx.select().from(posts).where(and(eq(posts.id, postId), eq(posts.hidden, false), openTo(user)));
     if (!post) return null;
+    await lockMember(tx, user.id);
+    const [same] = await tx.select({ id: replies.id }).from(replies)
+      .where(and(eq(replies.postId, postId), eq(replies.authorId, user.id), eq(replies.body, body), gt(replies.createdAt, justNow()))).limit(1);
+    if (same) return { ...post, repeat: true };
     await tx.insert(replies).values({ postId, authorId: user.id, body, held });
     if (!held) await tx.update(posts).set({ replyCount: sql`${posts.replyCount} + 1` }).where(eq(posts.id, postId));
     // Helping someone else counts as study. Talking to yourself does not.
@@ -68,15 +82,15 @@ export async function addReply(postId: string, _: FormState, data: FormData): Pr
       await award(tx, user.id, `reply:${postId}`, 5);
       await markStudied(tx, user.id);
     }
-    return post;
+    return { ...post, repeat: false };
   });
   if (!added) return { error: "This post is not available." };
   revalidatePath(`/board/${postId}`);
   if (held) {
-    after(tellStaff);
+    if (!added.repeat) after(tellStaff);
     return { ok: WAITING };
   }
-  after(() => tellAuthor(added, user.id, user.name));
+  if (!added.repeat) after(() => tellAuthor(added, user.id, user.name));
   return { ok: "Reply posted." };
 }
 

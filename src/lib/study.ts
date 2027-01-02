@@ -24,9 +24,18 @@ export async function giveBadge(tx: Tx, userId: string, key: string) {
   await tx.insert(badges).values({ userId, key }).onConflictDoNothing();
 }
 
+/**
+ * Makes requests from one member wait for each other. "no key update" lets other rows that point at the member
+ * be saved meanwhile; a full "update" lock here made requests sent together block each other and fail.
+ */
+export async function lockMember(tx: Tx, userId: string) {
+  const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("no key update");
+  return user;
+}
+
 /** Marks today as a study day and moves the streak on. */
 export async function markStudied(tx: Tx, userId: string) {
-  const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
+  const user = await lockMember(tx, userId);
   if (!user) return;
   const next = studyOn(user, today());
   if (next === user) return;
